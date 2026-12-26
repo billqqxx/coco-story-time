@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Coco 故事时间 · 不用宝宝点屏幕的英语老师</title>
+  <meta name="description" content="Coco 自动讲英语绘本故事，认真等待宝宝开口，再用温暖的话回应。家长设定主题或单词，宝宝只需要听和说。" />
+  <meta name="theme-color" content="#FFF5DF" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Coco故事" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="stylesheet" href="./story.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Parent-facing preparation screen. This is the only screen that needs touch input. -->
+    <section id="setupView" class="setup-view" aria-labelledby="setupTitle">
+      <header class="site-header">
+        <a class="brand" href="./index.html" aria-label="Coco 故事时间">
+          <span class="brand-mark" aria-hidden="true">C</span>
+          <span class="brand-copy">
+            <strong>Coco 故事时间</strong>
+            <small>说给宝宝听，也听宝宝说</small>
+          </span>
+        </a>
+        <span class="parent-only-pill">家长准备 · 宝宝不用碰屏幕</span>
+      </header>
+
+      <main class="setup-main">
+        <section class="hero-panel" aria-labelledby="setupTitle">
+          <div class="hero-copy">
+            <div class="hero-eyebrow"><span class="eyebrow-dot"></span> A little story, a little voice</div>
+            <h1 id="setupTitle">Coco 讲，宝宝听。<br /><span>轮到宝宝了，Coco 会等。</span></h1>
+            <p class="hero-lead">不用点、不用答、不用领星星。跟着 16 周学习地图，每天听一个短故事；也可以打开自选词盒，挑宝宝今天想听的词。</p>
+            <div class="hero-points" aria-label="Coco 故事时间的特点">
+              <div class="hero-point"><span aria-hidden="true">👂</span><div><strong>会等宝宝说</strong><small>讲完一句，安静留出时间</small></div></div>
+              <div class="hero-point"><span aria-hidden="true">💬</span><div><strong>会接住宝宝的话</strong><small>说对、说别的、只是发声，都温柔回应</small></div></div>
+              <div class="hero-point"><span aria-hidden="true">🎈</span><div><strong>不考试，不打分</strong><small>没有对错判定，也没有“已掌握”</small></div></div>
+            </div>
+          </div>
+          <div class="hero-art" aria-hidden="true">
+            <div class="hero-sun"></div>
+            <div class="hero-cloud cloud-one"></div>
+            <div class="hero-cloud cloud-two"></div>
+            <div id="heroCoco" class="hero-coco"></div>
+            <div class="hero-caption"><span>你好呀，我是 Coco</span><small>今天也要一起讲故事吗？</small></div>
+          </div>
+        </section>
+
+        <section class="setup-panel" aria-labelledby="composeTitle">
+          <div class="panel-heading">
+            <div>
+              <span class="section-kicker">16 周 · 32 个故事 · 给家长的一分钟准备</span>
+              <h2 id="composeTitle">今天和宝宝听哪一个故事？</h2>
+            </div>
+            <div id="capabilityChips" class="capability-chips" aria-label="当前设备能力"></div>
+          </div>
+
+          <div class="compose-grid">
+            <div class="compose-main">
+              <div class="field-group">
+                <label class="field-label" for="childName">宝宝的小名 <span>（可不填，Coco 会叫 little friend）</span></label>
+                <input id="childName" class="text-input" type="text" maxlength="20" autocomplete="off" placeholder="例如：Momo 或 小满" />
+              </div>
+
+              <fieldset class="field-group">
+                <legend class="field-label">循序渐进的学习地图 <span>（每周 2 个故事 · 每次约 3–5 分钟）</span></legend>
+                <button id="recommendedBtn" type="button" class="recommended-card"></button>
+                <div id="stageTabs" class="stage-tabs" role="tablist" aria-label="学习阶段"></div>
+                <div id="stageNote" class="stage-note"></div>
+                <div id="storyPicker" class="story-picker" role="group" aria-label="本阶段的故事"></div>
+              </fieldset>
+
+              <details id="customWordsDetails" class="parent-details custom-words">
+                <summary>想自己选词？打开自选故事盒 <span>可选 1–3 个重点词</span></summary>
+                <div class="details-body">
+                  <label class="field-label" for="customDomainSelect">从哪个词库选？</label>
+                  <select id="customDomainSelect" class="select-input"></select>
+                  <div id="wordPicker" class="word-picker custom-word-picker" role="group" aria-label="自选重点单词"></div>
+                  <div id="focusSummary" class="focus-summary"></div>
+                  <button id="clearCustomWords" type="button" class="btn btn-soft btn-test" hidden>回到学习地图的故事安排</button>
+                </div>
+              </details>
+            </div>
+
+            <aside class="compose-side">
+              <div class="story-preview" id="storyPreview" aria-live="polite"></div>
+
+              <details class="parent-details">
+                <summary>声音与智能交流设置 <span>（可选）</span></summary>
+                <div class="details-body">
+                  <div class="setting-row two-col">
+                    <label for="voiceSelect" class="field-label">Coco 的声音 <span>（优先选 Enhanced / Premium 女声）</span>
+                      <select id="voiceSelect" class="select-input"></select>
+                    </label>
+                    <button id="voiceTest" type="button" class="btn btn-soft btn-test">🔊 试听 Coco</button>
+                  </div>
+                  <div class="setting-row">
+                    <label for="voiceRate" class="field-label">说话速度 <strong id="rateLabel">0.84×</strong></label>
+                    <input id="voiceRate" type="range" min="0.65" max="1.0" step="0.01" value="0.84" />
+                    <div class="range-ends"><span>慢慢说</span><span>平常说</span></div>
+                  </div>
+
+                  <div class="ai-box">
+                    <label class="switch-row" for="aiEnabled">
+                      <span>
+                        <strong>让 DeepSeek 大模型帮 Coco 接话</strong>
+                        <small>只在宝宝说了别的词时，生成一句更贴近的回应；主题、等待和节奏始终由 Coco 的故事规则掌握。</small>
+                      </span>
+                      <input id="aiEnabled" type="checkbox" />
+                      <span class="switch-ui" aria-hidden="true"></span>
+                    </label>
+                    <div id="aiFields" class="ai-fields" hidden>
+                      <label class="field-label" for="aiBaseUrl">大模型接口地址 <span>（推荐填自己的安全代理）</span>
+                        <input id="aiBaseUrl" class="text-input mono" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://coco-proxy.你的账号.workers.dev/v1" />
+                      </label>
+                      <div class="two-col">
+                        <label class="field-label" for="aiKey">API Key / 代理口令 <span>（用 Worker 时可留空）</span>
+                          <input id="aiKey" class="text-input mono" type="password" autocomplete="new-password" spellcheck="false" placeholder="sk-… 或留空" />
+                        </label>
+                        <label class="field-label" for="aiModel">模型名称
+                          <input id="aiModel" class="text-input mono" type="text" autocomplete="off" spellcheck="false" placeholder="deepseek-chat" />
+                        </label>
+                      </div>
+                      <p class="privacy-note"><strong>DeepSeek：</strong>模型名填 <code>deepseek-chat</code>。不要把 DeepSeek Key 写进 GitHub 或前端代码；推荐先按 README 部署 <code>server/cloudflare-worker</code>，Key 只放在 Worker 的 Secret 中，这里填 Worker 地址即可。若直接把官方 Key 填在本页，它只会保存在这台设备的浏览器存储里；它不会进入故事日志或提交到 GitHub，但浏览器直连仍有本机泄露与 CORS 风险。接口超时、报错或回复不符合幼儿规则时，会自动回到内置回应。</p>
+                    </div>
+                  </div>
+                </div>
+              </details>
+
+              <div id="setupError" class="setup-error" role="alert" hidden></div>
+              <button id="startStoryBtn" type="button" class="start-btn">
+                <span class="start-icon" aria-hidden="true">▶</span>
+                <span class="start-copy"><strong>开始故事时间</strong><small>由家长点击 · 宝宝不用操作</small></span>
+              </button>
+              <p class="start-hint">开始后请把平板放在宝宝面前。Coco 会自动讲、自动等、自动继续；需要暂停或换故事时，家长长按右上角「家长」。</p>
+            </aside>
+          </div>
+        </section>
+
+        <p class="setup-footnote">故事和图画保存在本机，核心故事可离线播放。语音识别与联网大模型需要设备和网络支持；未配置或不可用时，Coco 会用内置回应继续陪伴。</p>
+      </main>
+    </section>
+
+    <!-- Child-facing storybook. Apart from the parent hold button there are no controls here. -->
+    <section id="storyView" class="story-view" aria-hidden="true" hidden>
+      <div class="story-environment" aria-hidden="true">
+        <div class="env-sun"></div>
+        <div class="env-cloud env-cloud-one"></div>
+        <div class="env-cloud env-cloud-two"></div>
+        <div class="env-cloud env-cloud-three"></div>
+        <div class="env-hill env-hill-back"></div>
+        <div class="env-hill env-hill-front"></div>
+        <div class="env-sparkles"><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+
+      <header class="story-top">
+        <div class="story-heading">
+          <span class="story-kicker">Coco 的故事时间</span>
+          <strong id="storyTitleLabel"></strong>
+        </div>
+        <div id="storyProgress" class="story-progress" aria-hidden="true"></div>
+        <button id="parentHold" class="parent-hold" type="button" aria-label="家长：长按约一秒，打开家长小助手" aria-description="需要家长长按，宝宝不会误触">
+          <span aria-hidden="true">☁</span> 家长 · 长按
+        </button>
+      </header>
+
+      <main class="stage">
+        <div id="sceneCard" class="scene-card">
+          <div id="sceneArt" class="scene-art" aria-hidden="true"></div>
+          <div class="teacher-side">
+            <div class="speech-cloud">
+              <div class="cloud-label"><span class="cloud-brand-dot"></span> Coco</div>
+              <p id="sceneLine" class="scene-line"></p>
+            </div>
+            <div id="cocoAvatar" class="coco-avatar-host" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <div id="turnIndicator" class="turn-indicator" data-state="speaking" role="status" aria-live="polite">
+          <span class="turn-pulse" aria-hidden="true"></span>
+          <span id="turnText">Coco 正在讲故事…</span>
+          <span class="turn-waves" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        </div>
+      </main>
+
+      <div id="finishRibbon" class="finish-ribbon" hidden>
+        <span aria-hidden="true">🌙</span>
+        <span>故事讲完啦。谢谢宝宝和 Coco 一起度过故事时间。</span>
+        <small>家长长按右上角「家长」可以重讲或换一个故事。</small>
+      </div>
+    </section>
+
+    <!-- Parent-only sheet, opened by a one-second hold on the stage. -->
+    <div id="parentSheet" class="sheet-backdrop" hidden>
+      <section class="parent-sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+        <header class="sheet-header">
+          <div>
+            <span class="section-kicker">只在家长需要时打开</span>
+            <h2 id="sheetTitle">家长小助手</h2>
+          </div>
+          <button id="sheetCloseBtn" class="icon-close" type="button" aria-label="收起家长小助手">✕</button>
+        </header>
+        <div id="parentStatus" class="parent-status"></div>
+        <div class="log-heading">
+          <h3>刚刚 Coco 和宝宝说了什么</h3>
+          <span>宝宝的话来自语音识别，仅供参考，不表示发音好坏。</span>
+        </div>
+        <div id="storyLog" class="story-log" aria-live="polite"></div>
+        <div class="sheet-actions">
+          <button id="resumeStoryBtn" class="btn btn-primary" type="button">继续这个故事</button>
+          <button id="restartStoryBtn" class="btn btn-secondary" type="button">从头再讲一遍</button>
+          <button id="changeStoryBtn" class="btn btn-ghost" type="button">换主题或单词</button>
+        </div>
+      </section>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  </div>
+  <noscript>请开启 JavaScript，Coco 才能讲故事。</noscript>
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

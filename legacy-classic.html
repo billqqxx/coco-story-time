@@ -1,0 +1,2492 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Coco老师 · 每日英语口语课堂</title>
+  <meta name="description" content="专为3-7岁幼龄儿童设计的每日60分钟AI英语口语互动外教，支持iPad离线安装到主屏幕。" />
+  <meta name="theme-color" content="#0D9488" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0F172A" media="(prefers-color-scheme: dark)" />
+  <!-- iPadOS / iOS Standalone App Meta -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Coco英语" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen">
+  <!-- Confetti Canvas -->
+  <canvas id="confetti-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-50"></canvas>
+
+  <!-- Main App Shell -->
+  <div id="app" class="max-w-5xl mx-auto px-3 sm:px-6 pb-10"></div>
+
+  <!-- Parent Control Modal -->
+  <div id="modal-root" class="fixed inset-0 z-40 hidden items-center justify-center p-3 sm:p-6 bg-black/50 backdrop-blur-sm"></div>
+
+  <!-- Subtle Toast -->
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-full bg-[var(--card)] border border-[var(--border)] shadow-lg text-sm font-medium text-[var(--foreground)] items-center gap-2 max-w-[92vw]"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* =========================================================
+         1. LESSON STRUCTURE (60 MINUTES TOTAL)
+         ========================================================= */
+      const CHAPTERS = [
+        { id: "warmup",  icon: "sun",    label: "热身打招呼", en: "Warm-Up",          baseMin: 5,  color: "var(--chart-4)" },
+        { id: "words",   icon: "cards",  label: "魔法单词卡", en: "Magic Words",      baseMin: 10, color: "var(--chart-1)" },
+        { id: "listen",  icon: "ear",    label: "听音寻宝",   en: "Listen & Find",    baseMin: 10, color: "var(--chart-3)" },
+        { id: "move",    icon: "heart",  label: "律动护眼操", en: "Move & Rest",      baseMin: 5,  color: "var(--success)" },
+        { id: "story",   icon: "book",   label: "绘本对话",   en: "Story Time",       baseMin: 12, color: "var(--chart-2)" },
+        { id: "chant",   icon: "music",  label: "儿歌拼读",   en: "Chant & Phonics",  baseMin: 8,  color: "var(--chart-5)" },
+        { id: "freetalk",icon: "chat",   label: "自由对话",   en: "Talk & Party",     baseMin: 10, color: "var(--primary)" }
+      ];
+
+      /* =========================================================
+         2. CUSTOM SVG ILLUSTRATION LIBRARY (ALL 56 WORDS + UI)
+         ========================================================= */
+      const wrapSvg = (inner, viewBox = "0 0 100 100", cls = "w-full h-full") =>
+        `<svg viewBox="${viewBox}" class="${cls}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${inner}</svg>`;
+
+      const UI_ICONS = {
+        sun: wrapSvg(`<circle cx="50" cy="50" r="21" fill="#FBBF24"/><g stroke="#F59E0B" stroke-width="7" stroke-linecap="round"><line x1="50" y1="10" x2="50" y2="20"/><line x1="50" y1="80" x2="50" y2="90"/><line x1="10" y1="50" x2="20" y2="50"/><line x1="80" y1="50" x2="90" y2="50"/><line x1="22" y1="22" x2="29" y2="29"/><line x1="71" y1="71" x2="78" y2="78"/><line x1="78" y1="22" x2="71" y2="29"/><line x1="29" y1="71" x2="22" y2="78"/></g>`),
+        cards: wrapSvg(`<rect x="14" y="22" width="52" height="62" rx="10" fill="#93C5FD" transform="rotate(-8 40 53)"/><rect x="34" y="16" width="52" height="66" rx="10" fill="#3B82F6"/><circle cx="60" cy="43" r="11" fill="#FDE68A"/><rect x="44" y="62" width="32" height="6" rx="3" fill="#FFFFFF"/>`),
+        ear: wrapSvg(`<path d="M52 16c-20 0-32 15-32 34 0 14 8 24 14 31 5 6 12 8 18 5 7-3 9-12 7-18-2-6-9-9-11-16-2-7 1-16 10-16 8 0 13 6 13 14 0 5-2 9-4 12" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round"/><circle cx="52" cy="46" r="6" fill="currentColor"/>`),
+        heart: wrapSvg(`<path d="M50 86C20 66 10 46 10 31 10 18 20 10 32 10c8 0 15 4 18 11 3-7 10-11 18-11 12 0 22 8 22 21 0 15-10 35-40 55z" fill="#F43F5E"/>`),
+        book: wrapSvg(`<path d="M12 22c14-6 28-4 38 6v54c-10-10-24-12-38-6V22z" fill="#34D399"/><path d="M88 22c-14-6-28-4-38 6v54c10-10 24-12 38-6V22z" fill="#10B981"/><line x1="50" y1="28" x2="50" y2="82" stroke="#065F46" stroke-width="4"/>`),
+        music: wrapSvg(`<path d="M38 72V26l40-10v46" fill="none" stroke="#8B5CF6" stroke-width="8" stroke-linejoin="round"/><circle cx="28" cy="74" r="12" fill="#A78BFA"/><circle cx="68" cy="64" r="12" fill="#7C3AED"/>`),
+        chat: wrapSvg(`<path d="M16 24c0-7 6-12 13-12h42c7 0 13 5 13 12v34c0 7-6 12-13 12H42L22 86V70h-1c-3 0-5-5-5-12V24z" fill="#F97316"/><circle cx="37" cy="41" r="5" fill="#FFF"/><circle cx="50" cy="41" r="5" fill="#FFF"/><circle cx="63" cy="41" r="5" fill="#FFF"/>`),
+        star: wrapSvg(`<path d="M50 8l12.4 25.2L90 37.2 70 56.7l4.7 27.5L50 71.2 25.3 84.2 30 56.7 10 37.2l27.6-4z" fill="#FBBF24" stroke="#D97706" stroke-width="4" stroke-linejoin="round"/>`),
+        mic: `<svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>`,
+        speaker: `<svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></svg>`,
+        mute: `<svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`,
+        check: `<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+        home: `<svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>`,
+        settings: `<svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
+        trophy: wrapSvg(`<path d="M30 22h40v22c0 13-9 22-20 22s-20-9-20-22V22z" fill="#FBBF24"/><path d="M30 28H18c0 14 6 20 14 20" fill="none" stroke="#F59E0B" stroke-width="6"/><path d="M70 28h12c0 14-6 20-14 20" fill="none" stroke="#F59E0B" stroke-width="6"/><rect x="44" y="64" width="12" height="14" fill="#D97706"/><rect x="30" y="76" width="40" height="10" rx="4" fill="#B45309"/><path d="M50 31l3.6 7.4 8.1 1.2-5.9 5.7 1.4 8.1L50 49.5l-7.2 3.9 1.4-8.1-5.9-5.7 8.1-1.2z" fill="#FFFBEB"/>`)
+      };
+
+      /* Teacher Coco Mascot (Friendly Owl Teacher) */
+      function renderCoco(mood = "idle", sizeClass = "w-28 h-28 sm:w-36 sm:h-36") {
+        return `
+        <div class="coco-wrap relative select-none ${sizeClass} shrink-0" data-mood="${mood}" aria-label="Teacher Coco mascot">
+          <svg viewBox="0 0 140 140" class="w-full h-full drop-shadow-md" xmlns="http://www.w3.org/2000/svg">
+            <!-- Soft halo when listening -->
+            ${mood === "listening" ? `<circle cx="70" cy="70" r="62" fill="none" stroke="#F43F5E" stroke-width="4" stroke-dasharray="10 8" opacity="0.65"><animateTransform attributeName="transform" type="rotate" from="0 70 70" to="360 70 70" dur="8s" repeatCount="indefinite"/></circle>` : ""}
+            <!-- Graduation / Teacher Sparkle Hat -->
+            <ellipse cx="70" cy="126" rx="34" ry="7" fill="rgba(0,0,0,0.12)"/>
+            <!-- Left & Right Feet -->
+            <ellipse cx="52" cy="121" rx="10" ry="6" fill="#F59E0B"/>
+            <ellipse cx="88" cy="121" rx="10" ry="6" fill="#F59E0B"/>
+            <!-- Ear tufts -->
+            <path d="M35 39 L28 18 L51 30 Z" fill="#0F766E"/>
+            <path d="M105 39 L112 18 L89 30 Z" fill="#0F766E"/>
+            <!-- Body -->
+            <ellipse cx="70" cy="78" rx="44" ry="44" fill="#14B8A6"/>
+            <!-- Belly -->
+            <ellipse cx="70" cy="89" rx="29" ry="28" fill="#FEF3C7"/>
+            <!-- Cute feathers on belly -->
+            <path d="M58 88q6 5 12 0q6 5 12 0M62 100q8 5 16 0" fill="none" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
+            <!-- Wings -->
+            <ellipse cx="26" cy="80" rx="12" ry="25" transform="rotate(14 26 80)" fill="#0D9488"/>
+            <g class="coco-wing-right">
+              <ellipse cx="114" cy="78" rx="12" ry="25" transform="rotate(-18 114 78)" fill="#0D9488"/>
+            </g>
+            <!-- Eye face discs -->
+            <circle cx="52" cy="57" r="19" fill="#FFFFFF"/>
+            <circle cx="88" cy="57" r="19" fill="#FFFFFF"/>
+            <!-- Cute Round Teacher Glasses -->
+            <circle cx="52" cy="57" r="20" fill="none" stroke="#F59E0B" stroke-width="3.5"/>
+            <circle cx="88" cy="57" r="20" fill="none" stroke="#F59E0B" stroke-width="3.5"/>
+            <line x1="72" y1="57" x2="68" y2="57" stroke="#F59E0B" stroke-width="3.5"/>
+            <!-- Open Eyes -->
+            <g class="coco-eye-open">
+              <g class="coco-eye-lid">
+                <circle cx="53" cy="57" r="9.5" fill="#1E293B"/>
+                <circle cx="56" cy="53.5" r="3.4" fill="#FFFFFF"/>
+                <circle cx="50" cy="60.5" r="1.4" fill="#FFFFFF"/>
+              </g>
+              <g class="coco-eye-lid">
+                <circle cx="87" cy="57" r="9.5" fill="#1E293B"/>
+                <circle cx="90" cy="53.5" r="3.4" fill="#FFFFFF"/>
+                <circle cx="84" cy="60.5" r="1.4" fill="#FFFFFF"/>
+              </g>
+            </g>
+            <!-- Sleep Eyes (Eye Rest mode) -->
+            <g class="coco-eye-sleep">
+              <path d="M43 58q9 7 18 0" fill="none" stroke="#1E293B" stroke-width="3.5" stroke-linecap="round"/>
+              <path d="M79 58q9 7 18 0" fill="none" stroke="#1E293B" stroke-width="3.5" stroke-linecap="round"/>
+            </g>
+            <!-- Rosy Cheeks -->
+            <ellipse cx="38" cy="70" rx="7" ry="4.5" fill="#FDA4AF" opacity="0.7"/>
+            <ellipse cx="102" cy="70" rx="7" ry="4.5" fill="#FDA4AF" opacity="0.7"/>
+            <!-- Beak (Animated lower beak when speaking) -->
+            <path d="M62 67 L78 67 L70 76 Z" fill="#F97316"/>
+            <g class="coco-beak-lower">
+              <path d="M64 73 L76 73 L70 81 Z" fill="#C2410C"/>
+            </g>
+            <!-- Cute Red Bow Tie -->
+            <polygon points="70,84 56,77 56,91" fill="#F43F5E"/>
+            <polygon points="70,84 84,77 84,91" fill="#F43F5E"/>
+            <circle cx="70" cy="84" r="4.5" fill="#BE123C"/>
+            <!-- Tiny teacher beret/cap accent -->
+            <polygon points="70,12 100,24 70,33 40,24" fill="#1E293B"/>
+            <rect x="68" y="19" width="4" height="2" fill="#FBBF24"/>
+            <path d="M98 24 L101 38" stroke="#FBBF24" stroke-width="2.5" stroke-linecap="round"/>
+            <circle cx="101" cy="39" r="3" fill="#FBBF24"/>
+            <!-- Zzz for rest mode -->
+            <text class="coco-zzz" x="104" y="34" font-size="16" font-weight="800" fill="#60A5FA">Zzz</text>
+            ${mood === "cheering" ? `<text x="12" y="32" font-size="18">⭐</text><text x="114" y="28" font-size="18">✨</text>` : ""}
+          </svg>
+        </div>`;
+      }
+
+      /* Bespoke Vector Illustrations for All 56 Vocabulary Words */
+      const WORD_ART = {
+        // Day 1: Animals
+        dog: wrapSvg(`<circle cx="50" cy="54" r="30" fill="#D97706"/><ellipse cx="22" cy="48" rx="11" ry="22" transform="rotate(18 22 48)" fill="#92400E"/><ellipse cx="78" cy="48" rx="11" ry="22" transform="rotate(-18 78 48)" fill="#92400E"/><ellipse cx="50" cy="64" rx="18" ry="14" fill="#FEF3C7"/><circle cx="38" cy="48" r="5" fill="#1E293B"/><circle cx="62" cy="48" r="5" fill="#1E293B"/><circle cx="40" cy="46" r="1.8" fill="#FFF"/><circle cx="64" cy="46" r="1.8" fill="#FFF"/><ellipse cx="50" cy="58" rx="7" ry="5" fill="#1E293B"/><path d="M44 68q6 7 12 0" fill="none" stroke="#92400E" stroke-width="3" stroke-linecap="round"/><ellipse cx="50" cy="73" rx="4.5" ry="5.5" fill="#FB7185"/>`),
+        cat: wrapSvg(`<polygon points="22,42 26,14 46,30" fill="#FB923C"/><polygon points="78,42 74,14 54,30" fill="#FB923C"/><polygon points="27,38 29,22 41,31" fill="#FECDD3"/><polygon points="73,38 71,22 59,31" fill="#FECDD3"/><ellipse cx="50" cy="56" rx="31" ry="27" fill="#FDBA74"/><circle cx="38" cy="52" r="5" fill="#1E293B"/><circle cx="62" cy="52" r="5" fill="#1E293B"/><circle cx="40" cy="50" r="1.8" fill="#FFF"/><circle cx="64" cy="50" r="1.8" fill="#FFF"/><polygon points="45,60 55,60 50,66" fill="#F43F5E"/><g stroke="#7C2D12" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="58" x2="34" y2="61"/><line x1="18" y1="67" x2="34" y2="65"/><line x1="82" y1="58" x2="66" y2="61"/><line x1="82" y1="67" x2="66" y2="65"/></g><path d="M44 69q6 5 12 0" fill="none" stroke="#7C2D12" stroke-width="2.8" stroke-linecap="round"/>`),
+        duck: wrapSvg(`<ellipse cx="52" cy="64" rx="28" ry="20" fill="#FDE047"/><circle cx="38" cy="37" r="18" fill="#FDE047"/><path d="M12 40q10-8 16 0q-6 10-16 0z" fill="#F97316"/><circle cx="34" cy="34" r="4" fill="#1E293B"/><circle cx="35.5" cy="32.5" r="1.4" fill="#FFF"/><path d="M48 59q14-8 24 4q-12 12-24-4z" fill="#FACC15"/><path d="M76 58l12-10-4 14z" fill="#FDE047"/><path d="M22 86q16-6 28 0q16-6 28 0" fill="none" stroke="#38BDF8" stroke-width="4" stroke-linecap="round"/>`),
+        cow: wrapSvg(`<ellipse cx="20" cy="40" rx="12" ry="6" transform="rotate(-20 20 40)" fill="#F3F4F6" stroke="#D1D5DB" stroke-width="2"/><ellipse cx="80" cy="40" rx="12" ry="6" transform="rotate(20 80 40)" fill="#F3F4F6" stroke="#D1D5DB" stroke-width="2"/><rect x="24" y="24" width="52" height="54" rx="24" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="2"/><ellipse cx="36" cy="35" rx="11" ry="8" fill="#1F2937"/><ellipse cx="66" cy="42" rx="9" ry="7" fill="#1F2937"/><ellipse cx="50" cy="66" rx="24" ry="16" fill="#FBCFE8"/><circle cx="39" cy="48" r="4.5" fill="#1E293B"/><circle cx="61" cy="48" r="4.5" fill="#1E293B"/><ellipse cx="42" cy="65" rx="3.5" ry="4.5" fill="#BE185D"/><ellipse cx="58" cy="65" rx="3.5" ry="4.5" fill="#BE185D"/><path d="M31 25q-4-10 4-12" fill="none" stroke="#FBBF24" stroke-width="5" stroke-linecap="round"/><path d="M69 25q4-10-4-12" fill="none" stroke="#FBBF24" stroke-width="5" stroke-linecap="round"/>`),
+        pig: wrapSvg(`<polygon points="22,42 20,18 42,28" fill="#F472B6"/><polygon points="78,42 80,18 58,28" fill="#F472B6"/><circle cx="50" cy="54" r="31" fill="#F9A8D4"/><circle cx="36" cy="46" r="4.5" fill="#1E293B"/><circle cx="64" cy="46" r="4.5" fill="#1E293B"/><ellipse cx="50" cy="62" rx="16" ry="11" fill="#F472B6"/><ellipse cx="44" cy="62" rx="3.5" ry="4.5" fill="#831843"/><ellipse cx="56" cy="62" rx="3.5" ry="4.5" fill="#831843"/><ellipse cx="26" cy="57" rx="5" ry="3.5" fill="#FB7185" opacity="0.7"/><ellipse cx="74" cy="57" rx="5" ry="3.5" fill="#FB7185" opacity="0.7"/>`),
+        sheep: wrapSvg(`<circle cx="34" cy="36" r="16" fill="#F3F4F6"/><circle cx="52" cy="28" r="18" fill="#F9FAFB"/><circle cx="70" cy="38" r="16" fill="#F3F4F6"/><circle cx="74" cy="58" r="15" fill="#F3F4F6"/><circle cx="28" cy="58" r="15" fill="#F3F4F6"/><circle cx="50" cy="70" r="16" fill="#F9FAFB"/><ellipse cx="50" cy="54" rx="20" ry="22" fill="#374151"/><ellipse cx="27" cy="47" rx="8" ry="4.5" transform="rotate(-25 27 47)" fill="#1F2937"/><ellipse cx="73" cy="47" rx="8" ry="4.5" transform="rotate(25 73 47)" fill="#1F2937"/><circle cx="43" cy="50" r="4" fill="#FFF"/><circle cx="57" cy="50" r="4" fill="#FFF"/><circle cx="43" cy="50" r="2" fill="#111"/><circle cx="57" cy="50" r="2" fill="#111"/><path d="M46 61q4 4 8 0" fill="none" stroke="#F9FAFB" stroke-width="2.5" stroke-linecap="round"/>`),
+        bird: wrapSvg(`<path d="M18 52c0-18 16-30 34-30 16 0 28 12 28 28 0 18-16 30-34 30-16 0-28-12-28-28z" fill="#38BDF8"/><ellipse cx="50" cy="64" rx="20" ry="13" fill="#E0F2FE"/><path d="M48 45q22-6 30 12q-18 8-30-12z" fill="#0284C7"/><polygon points="20,44 6,50 20,56" fill="#FBBF24"/><circle cx="34" cy="40" r="5" fill="#1E293B"/><circle cx="35.5" cy="38.5" r="1.8" fill="#FFF"/><path d="M76 46l16-10-4 18z" fill="#0284C7"/>`),
+        fish: wrapSvg(`<polygon points="72,50 92,30 92,70" fill="#FB923C"/><ellipse cx="44" cy="50" rx="32" ry="22" fill="#F97316"/><path d="M36 30q10-12 22 0" fill="#FBBF24"/><circle cx="28" cy="45" r="5.5" fill="#FFF"/><circle cx="27" cy="45" r="3" fill="#1E293B"/><path d="M48 34q8 16 0 32" fill="none" stroke="#FFEDD5" stroke-width="4" stroke-linecap="round"/><circle cx="14" cy="30" r="3.5" fill="#7DD3FC"/><circle cx="19" cy="20" r="5" fill="#7DD3FC"/>`),
+        // Day 2: Fruits
+        apple: wrapSvg(`<path d="M50 26c0-9 5-16 10-16" fill="none" stroke="#78350F" stroke-width="5" stroke-linecap="round"/><ellipse cx="64" cy="22" rx="13" ry="6" transform="rotate(-24 64 22)" fill="#22C55E"/><path d="M50 30c-14-8-32 4-32 24 0 22 18 36 28 32 4-1 4-1 8 0 10 4 28-10 28-32 0-20-18-32-32-24z" fill="#EF4444"/><ellipse cx="34" cy="49" rx="6" ry="13" transform="rotate(14 34 49)" fill="#FCA5A5" opacity="0.65"/>`),
+        banana: wrapSvg(`<path d="M22 68c18 16 52 10 60-36 1-8-6-16-12-16-2 10-6 26-20 38-12 10-22 10-28 14z" fill="#FACC15" stroke="#CA8A04" stroke-width="3" stroke-linejoin="round"/><path d="M70 16l4-6" stroke="#78350F" stroke-width="5" stroke-linecap="round"/><circle cx="22" cy="68" r="3.5" fill="#78350F"/>`),
+        orange: wrapSvg(`<circle cx="50" cy="54" r="32" fill="#F97316"/><ellipse cx="38" cy="44" rx="7" ry="12" transform="rotate(20 38 44)" fill="#FDBA74" opacity="0.55"/><path d="M50 22c0-7 2-10 5-12" stroke="#15803D" stroke-width="5" stroke-linecap="round"/><ellipse cx="63" cy="20" rx="12" ry="6" transform="rotate(-18 63 20)" fill="#22C55E"/><circle cx="66" cy="58" r="2.2" fill="#C2410C"/><circle cx="56" cy="70" r="2.2" fill="#C2410C"/><circle cx="72" cy="46" r="2" fill="#C2410C"/>`),
+        grape: wrapSvg(`<path d="M50 24V12" stroke="#78350F" stroke-width="5" stroke-linecap="round"/><ellipse cx="64" cy="18" rx="12" ry="6" transform="rotate(-18 64 18)" fill="#22C55E"/><circle cx="34" cy="36" r="13" fill="#9333EA"/><circle cx="50" cy="36" r="13" fill="#A855F7"/><circle cx="66" cy="36" r="13" fill="#9333EA"/><circle cx="42" cy="54" r="13" fill="#A855F7"/><circle cx="58" cy="54" r="13" fill="#7E22CE"/><circle cx="50" cy="72" r="13" fill="#9333EA"/><circle cx="46" cy="32" r="3" fill="#E9D5FF"/><circle cx="38" cy="50" r="3" fill="#E9D5FF"/>`),
+        strawberry: wrapSvg(`<path d="M50 26C26 26 20 46 28 66c6 14 16 22 22 22s16-8 22-22c8-20 2-40-22-40z" fill="#F43F5E"/><path d="M26 30q12-16 24-6q12-10 24 6q-12 6-24-2q-12 8-24 2z" fill="#22C55E"/><g fill="#FEF08A"><ellipse cx="38" cy="46" rx="2.2" ry="3.5"/><ellipse cx="52" cy="44" rx="2.2" ry="3.5"/><ellipse cx="63" cy="50" rx="2.2" ry="3.5"/><ellipse cx="44" cy="60" rx="2.2" ry="3.5"/><ellipse cx="58" cy="64" rx="2.2" ry="3.5"/><ellipse cx="50" cy="75" rx="2.2" ry="3.5"/></g>`),
+        watermelon: wrapSvg(`<path d="M12 42c4 32 22 46 38 46s34-14 38-46H12z" fill="#16A34A"/><path d="M18 42c4 26 18 38 32 38s28-12 32-38H18z" fill="#F0FDF4"/><path d="M22 42c4 22 15 32 28 32s24-10 28-32H22z" fill="#F43F5E"/><g fill="#1E293B"><ellipse cx="37" cy="54" rx="2.5" ry="4"/><ellipse cx="50" cy="58" rx="2.5" ry="4"/><ellipse cx="63" cy="54" rx="2.5" ry="4"/><ellipse cx="44" cy="66" rx="2.2" ry="3.5"/><ellipse cx="57" cy="66" rx="2.2" ry="3.5"/></g>`),
+        pear: wrapSvg(`<path d="M50 18V10" stroke="#78350F" stroke-width="5" stroke-linecap="round"/><ellipse cx="62" cy="17" rx="10" ry="5" transform="rotate(-22 62 17)" fill="#22C55E"/><path d="M50 20c-12 0-16 14-18 24-3 12-10 18-10 28 0 12 12 20 28 20s28-8 28-20c0-10-7-16-10-28-2-10-6-24-18-24z" fill="#A3E635"/><ellipse cx="37" cy="66" rx="5" ry="11" transform="rotate(10 37 66)" fill="#ECFCCB" opacity="0.7"/>`),
+        mango: wrapSvg(`<path d="M52 22c-20 0-32 20-32 38 0 18 14 28 28 26 22-4 34-26 32-44-2-14-14-20-28-20z" fill="#FBBF24"/><path d="M52 22c12 0 24 6 28 20 1 8-2 17-7 25-6-24-20-36-21-45z" fill="#F97316" opacity="0.75"/><path d="M52 22V12" stroke="#78350F" stroke-width="4.5" stroke-linecap="round"/><ellipse cx="39" cy="48" rx="6" ry="12" transform="rotate(20 39 48)" fill="#FEF3C7" opacity="0.6"/>`),
+        // Day 3: Colors & Shapes
+        red: wrapSvg(`<path d="M50 14c16 18 30 34 30 48 0 16-14 28-30 28S20 78 20 62c0-14 14-30 30-48z" fill="#EF4444"/><ellipse cx="39" cy="60" rx="5" ry="11" transform="rotate(15 39 60)" fill="#FCA5A5" opacity="0.65"/>`),
+        blue: wrapSvg(`<path d="M50 14c16 18 30 34 30 48 0 16-14 28-30 28S20 78 20 62c0-14 14-30 30-48z" fill="#3B82F6"/><ellipse cx="39" cy="60" rx="5" ry="11" transform="rotate(15 39 60)" fill="#BFDBFE" opacity="0.65"/>`),
+        yellow: wrapSvg(`<path d="M50 14c16 18 30 34 30 48 0 16-14 28-30 28S20 78 20 62c0-14 14-30 30-48z" fill="#FACC15"/><ellipse cx="39" cy="60" rx="5" ry="11" transform="rotate(15 39 60)" fill="#FEF9C3" opacity="0.8"/>`),
+        green: wrapSvg(`<path d="M50 14c16 18 30 34 30 48 0 16-14 28-30 28S20 78 20 62c0-14 14-30 30-48z" fill="#22C55E"/><ellipse cx="39" cy="60" rx="5" ry="11" transform="rotate(15 39 60)" fill="#BBF7D0" opacity="0.65"/>`),
+        pink: wrapSvg(`<path d="M50 14c16 18 30 34 30 48 0 16-14 28-30 28S20 78 20 62c0-14 14-30 30-48z" fill="#F472B6"/><ellipse cx="39" cy="60" rx="5" ry="11" transform="rotate(15 39 60)" fill="#FBCFE8" opacity="0.7"/>`),
+        circle: wrapSvg(`<circle cx="50" cy="50" r="34" fill="#38BDF8" stroke="#0284C7" stroke-width="5"/><circle cx="39" cy="46" r="4" fill="#1E293B"/><circle cx="61" cy="46" r="4" fill="#1E293B"/><path d="M40 60q10 9 20 0" fill="none" stroke="#1E293B" stroke-width="4" stroke-linecap="round"/>`),
+        star: wrapSvg(`<path d="M50 10l12 25 27 4-20 19 5 27-24-13-24 13 5-27-20-19 27-4z" fill="#FBBF24" stroke="#D97706" stroke-width="4" stroke-linejoin="round"/><circle cx="42" cy="48" r="3.5" fill="#78350F"/><circle cx="58" cy="48" r="3.5" fill="#78350F"/><path d="M44 58q6 5 12 0" fill="none" stroke="#78350F" stroke-width="3.2" stroke-linecap="round"/>`),
+        heart: wrapSvg(`<path d="M50 86C20 66 10 46 10 31 10 18 20 10 32 10c8 0 15 4 18 11 3-7 10-11 18-11 12 0 22 8 22 21 0 15-10 35-40 55z" fill="#F43F5E"/><ellipse cx="32" cy="30" rx="6" ry="10" transform="rotate(28 32 30)" fill="#FECDD3" opacity="0.65"/>`),
+        // Day 4: Body & Actions
+        head: wrapSvg(`<circle cx="50" cy="54" r="30" fill="#FDE68A"/><path d="M22 46c2-20 16-30 28-30s26 10 28 30c-10-10-20-8-28-4-8-4-18-6-28 4z" fill="#78350F"/><circle cx="38" cy="54" r="4" fill="#1E293B"/><circle cx="62" cy="54" r="4" fill="#1E293B"/><path d="M42 66q8 7 16 0" fill="none" stroke="#B45309" stroke-width="3.5" stroke-linecap="round"/><ellipse cx="30" cy="61" rx="5" ry="3" fill="#FDA4AF" opacity="0.7"/><ellipse cx="70" cy="61" rx="5" ry="3" fill="#FDA4AF" opacity="0.7"/>`),
+        eyes: wrapSvg(`<ellipse cx="31" cy="50" rx="18" ry="22" fill="#FFFFFF" stroke="#94A3B8" stroke-width="3"/><ellipse cx="69" cy="50" rx="18" ry="22" fill="#FFFFFF" stroke="#94A3B8" stroke-width="3"/><circle cx="34" cy="51" r="10" fill="#0EA5E9"/><circle cx="66" cy="51" r="10" fill="#0EA5E9"/><circle cx="34" cy="51" r="5" fill="#0F172A"/><circle cx="66" cy="51" r="5" fill="#0F172A"/><circle cx="38" cy="46" r="3.2" fill="#FFF"/><circle cx="70" cy="46" r="3.2" fill="#FFF"/>`),
+        nose: wrapSvg(`<circle cx="50" cy="50" r="30" fill="#FEF3C7"/><path d="M50 32c-4 14-12 18-10 26 2 7 18 7 20 0 2-8-6-12-10-26z" fill="#FDBA74" stroke="#D97706" stroke-width="3" stroke-linejoin="round"/><circle cx="44" cy="56" r="2.5" fill="#92400E"/><circle cx="56" cy="56" r="2.5" fill="#92400E"/>`),
+        mouth: wrapSvg(`<path d="M18 46c10-10 24-4 32 0 8-4 22-10 32 0-6 26-20 34-32 34S24 72 18 46z" fill="#E11D48"/><path d="M25 49h50c-4 8-12 10-25 10S29 57 25 49z" fill="#FFFFFF"/><ellipse cx="50" cy="70" rx="14" ry="7" fill="#FB7185"/>`),
+        hands: wrapSvg(`<path d="M36 86V52a5 5 0 0 1 10 0v2V34a5 5 0 0 1 10 0v18V30a5 5 0 0 1 10 0v24V38a5 5 0 0 1 10 0v30c0 16-12 24-24 24s-16-6-16-6z" fill="#FDE68A" stroke="#D97706" stroke-width="3"/><path d="M36 62l-12-10a5 5 0 0 1 7-7l12 10z" fill="#FDE68A" stroke="#D97706" stroke-width="3" stroke-linejoin="round"/>`),
+        feet: wrapSvg(`<ellipse cx="34" cy="60" rx="14" ry="24" transform="rotate(-10 34 60)" fill="#FDE68A" stroke="#D97706" stroke-width="3"/><circle cx="23" cy="34" r="5" fill="#FDE68A" stroke="#D97706" stroke-width="2.5"/><circle cx="32" cy="31" r="4" fill="#FDE68A" stroke="#D97706" stroke-width="2.5"/><circle cx="40" cy="33" r="3.5" fill="#FDE68A" stroke="#D97706" stroke-width="2.5"/><ellipse cx="66" cy="60" rx="14" ry="24" transform="rotate(10 66 60)" fill="#FDE68A" stroke="#D97706" stroke-width="3"/><circle cx="77" cy="34" r="5" fill="#FDE68A" stroke="#D97706" stroke-width="2.5"/><circle cx="68" cy="31" r="4" fill="#FDE68A" stroke="#D97706" stroke-width="2.5"/><circle cx="60" cy="33" r="3.5" fill="#FDE68A" stroke="#D97706" stroke-width="2.5"/>`),
+        clap: wrapSvg(`<g transform="rotate(-16 36 56)"><rect x="24" y="34" width="24" height="44" rx="12" fill="#FCD34D" stroke="#D97706" stroke-width="3"/></g><g transform="rotate(16 64 56)"><rect x="52" y="34" width="24" height="44" rx="12" fill="#FDE68A" stroke="#D97706" stroke-width="3"/></g><g stroke="#F43F5E" stroke-width="4" stroke-linecap="round"><line x1="50" y1="12" x2="50" y2="24"/><line x1="28" y1="18" x2="36" y2="27"/><line x1="72" y1="18" x2="64" y2="27"/></g>`),
+        jump: wrapSvg(`<circle cx="50" cy="24" r="11" fill="#FDE68A"/><path d="M50 35v28" stroke="#3B82F6" stroke-width="10" stroke-linecap="round"/><path d="M50 42L26 26M50 42l24-16" stroke="#3B82F6" stroke-width="7" stroke-linecap="round"/><path d="M50 61L32 76M50 61l18 15" stroke="#1D4ED8" stroke-width="7" stroke-linecap="round"/><path d="M26 88q24-8 48 0" fill="none" stroke="#F59E0B" stroke-width="4" stroke-dasharray="6 5" stroke-linecap="round"/>`),
+        // Day 5: Family
+        mom: wrapSvg(`<circle cx="50" cy="52" r="24" fill="#FDE68A"/><path d="M22 60c0-26 12-40 28-40s28 14 28 40c-6-18-16-24-28-24s-22 6-28 24z" fill="#92400E"/><path d="M26 50c-6 18 0 36 8 40" fill="#92400E"/><path d="M74 50c6 18 0 36-8 40" fill="#92400E"/><circle cx="41" cy="53" r="3.5" fill="#1E293B"/><circle cx="59" cy="53" r="3.5" fill="#1E293B"/><path d="M42 64q8 6 16 0" fill="none" stroke="#E11D48" stroke-width="3.5" stroke-linecap="round"/><circle cx="72" cy="28" r="6" fill="#F43F5E"/>`),
+        dad: wrapSvg(`<circle cx="50" cy="54" r="25" fill="#FDE68A"/><path d="M25 46c2-20 14-26 25-26s23 6 25 26c-12-8-38-8-50 0z" fill="#374151"/><circle cx="40" cy="52" r="4" fill="#1E293B"/><circle cx="60" cy="52" r="4" fill="#1E293B"/><rect x="31" y="45" width="18" height="14" rx="4" fill="none" stroke="#0F172A" stroke-width="2.5"/><rect x="51" y="45" width="18" height="14" rx="4" fill="none" stroke="#0F172A" stroke-width="2.5"/><path d="M42 66q8 7 16 0" fill="none" stroke="#92400E" stroke-width="3.5" stroke-linecap="round"/>`),
+        grandma: wrapSvg(`<circle cx="50" cy="20" r="11" fill="#CBD5E1"/><circle cx="50" cy="56" r="25" fill="#FDE68A"/><path d="M25 50c2-18 14-24 25-24s23 6 25 24c-10-10-40-10-50 0z" fill="#E2E8F0"/><circle cx="40" cy="55" r="7" fill="none" stroke="#F43F5E" stroke-width="2.5"/><circle cx="60" cy="55" r="7" fill="none" stroke="#F43F5E" stroke-width="2.5"/><circle cx="40" cy="55" r="2.8" fill="#1E293B"/><circle cx="60" cy="55" r="2.8" fill="#1E293B"/><path d="M43 68q7 6 14 0" fill="none" stroke="#BE123C" stroke-width="3" stroke-linecap="round"/>`),
+        grandpa: wrapSvg(`<circle cx="50" cy="54" r="25" fill="#FDE68A"/><path d="M25 46c2-16 14-20 25-20s23 4 25 20" fill="none" stroke="#CBD5E1" stroke-width="8" stroke-linecap="round"/><circle cx="40" cy="52" r="3.5" fill="#1E293B"/><circle cx="60" cy="52" r="3.5" fill="#1E293B"/><path d="M36 65q14 8 28 0" fill="#E2E8F0"/><path d="M43 69q7 6 14 0" fill="none" stroke="#92400E" stroke-width="3" stroke-linecap="round"/>`),
+        baby: wrapSvg(`<circle cx="50" cy="54" r="26" fill="#FEF3C7"/><path d="M50 28c0-10 8-12 8-4" fill="none" stroke="#78350F" stroke-width="4" stroke-linecap="round"/><circle cx="40" cy="52" r="4" fill="#1E293B"/><circle cx="60" cy="52" r="4" fill="#1E293B"/><ellipse cx="30" cy="59" rx="5" ry="3.5" fill="#FDA4AF" opacity="0.8"/><ellipse cx="70" cy="59" rx="5" ry="3.5" fill="#FDA4AF" opacity="0.8"/><circle cx="50" cy="65" r="6" fill="#60A5FA"/><circle cx="50" cy="65" r="3" fill="#DBEAFE"/>`),
+        brother: wrapSvg(`<circle cx="50" cy="56" r="24" fill="#FDE68A"/><path d="M24 44c4-18 16-24 28-24 14 0 24 8 26 24z" fill="#3B82F6"/><path d="M50 44h32" stroke="#1D4ED8" stroke-width="6" stroke-linecap="round"/><circle cx="40" cy="55" r="3.8" fill="#1E293B"/><circle cx="60" cy="55" r="3.8" fill="#1E293B"/><path d="M41 66q9 7 18 0" fill="none" stroke="#B45309" stroke-width="3.2" stroke-linecap="round"/>`),
+        sister: wrapSvg(`<circle cx="24" cy="40" r="10" fill="#78350F"/><circle cx="76" cy="40" r="10" fill="#78350F"/><circle cx="50" cy="54" r="24" fill="#FDE68A"/><path d="M26 48c2-18 14-24 24-24s22 6 24 24c-10-10-38-10-48 0z" fill="#78350F"/><circle cx="40" cy="54" r="3.8" fill="#1E293B"/><circle cx="60" cy="54" r="3.8" fill="#1E293B"/><path d="M42 65q8 7 16 0" fill="none" stroke="#E11D48" stroke-width="3.2" stroke-linecap="round"/><path d="M28 32l8 4-8 4zM72 32l-8 4 8 4z" fill="#F472B6"/>`),
+        home: wrapSvg(`<polygon points="50,14 12,46 88,46" fill="#EF4444"/><rect x="22" y="46" width="56" height="40" rx="4" fill="#FEF3C7" stroke="#D97706" stroke-width="3"/><rect x="42" y="58" width="16" height="28" rx="3" fill="#B45309"/><circle cx="54" cy="73" r="2" fill="#FDE68A"/><rect x="28" y="55" width="10" height="10" rx="2" fill="#38BDF8"/><rect x="62" y="55" width="10" height="10" rx="2" fill="#38BDF8"/>`),
+        // Day 6: Weather & Clothes
+        sunny: UI_ICONS.sun,
+        rainy: wrapSvg(`<path d="M28 52h44a16 16 0 0 0 2-32 22 22 0 0 0-42-4 14 14 0 0 0-4 36z" fill="#94A3B8"/><g stroke="#38BDF8" stroke-width="6" stroke-linecap="round"><line x1="34" y1="62" x2="28" y2="78"/><line x1="52" y1="62" x2="46" y2="78"/><line x1="70" y1="62" x2="64" y2="78"/></g>`),
+        cloudy: wrapSvg(`<path d="M26 68h48a18 18 0 0 0 2-36 24 24 0 0 0-46-4 16 16 0 0 0-4 40z" fill="#CBD5E1"/><path d="M32 68h42a13 13 0 0 0 2-26 17 17 0 0 0-34-2 11 11 0 0 0-10 28z" fill="#F8FAFC"/>`),
+        windy: wrapSvg(`<g fill="none" stroke="#38BDF8" stroke-width="7" stroke-linecap="round"><path d="M14 38h46c8 0 12-6 10-12s-10-8-14-2"/><path d="M14 54h60c8 0 12 6 10 12s-10 8-14 2"/><path d="M20 70h28c6 0 10 5 8 10"/></g>`),
+        hat: wrapSvg(`<path d="M24 58c0-20 12-34 26-34s26 14 26 34z" fill="#F43F5E"/><ellipse cx="50" cy="60" rx="40" ry="12" fill="#BE123C"/><rect x="24" y="50" width="52" height="9" fill="#FBBF24"/>`),
+        coat: wrapSvg(`<path d="M36 20l14 10 14-10 22 18-10 14-8-6v38H32V46l-8 6-10-14 22-18z" fill="#0EA5E9" stroke="#0369A1" stroke-width="3" stroke-linejoin="round"/><line x1="50" y1="30" x2="50" y2="84" stroke="#E0F2FE" stroke-width="4"/><circle cx="50" cy="46" r="3" fill="#FBBF24"/><circle cx="50" cy="60" r="3" fill="#FBBF24"/><circle cx="50" cy="74" r="3" fill="#FBBF24"/>`),
+        shoes: wrapSvg(`<path d="M14 66c0-10 6-22 16-24l14 18h28c10 0 16 6 16 14v6H14V66z" fill="#F97316"/><rect x="14" y="72" width="74" height="9" rx="4" fill="#FFFFFF"/><line x1="34" y1="48" x2="46" y2="54" stroke="#FFF" stroke-width="4" stroke-linecap="round"/><line x1="40" y1="54" x2="52" y2="60" stroke="#FFF" stroke-width="4" stroke-linecap="round"/>`),
+        umbrella: wrapSvg(`<path d="M14 52c0-22 16-36 36-36s36 14 36 36c-12-6-24 0-36-6-12 6-24 0-36 6z" fill="#8B5CF6"/><path d="M50 46v30a8 8 0 0 1-16 0" fill="none" stroke="#78350F" stroke-width="6" stroke-linecap="round"/><line x1="50" y1="10" x2="50" y2="18" stroke="#78350F" stroke-width="6" stroke-linecap="round"/>`),
+        // Day 7: Numbers & Toys
+        one: wrapSvg(`<rect x="14" y="14" width="72" height="72" rx="20" fill="#EF4444"/><text x="50" y="68" text-anchor="middle" font-size="52" font-weight="900" fill="#FFFFFF">1</text>`),
+        two: wrapSvg(`<rect x="14" y="14" width="72" height="72" rx="20" fill="#F97316"/><text x="50" y="68" text-anchor="middle" font-size="52" font-weight="900" fill="#FFFFFF">2</text>`),
+        three: wrapSvg(`<rect x="14" y="14" width="72" height="72" rx="20" fill="#22C55E"/><text x="50" y="68" text-anchor="middle" font-size="52" font-weight="900" fill="#FFFFFF">3</text>`),
+        four: wrapSvg(`<rect x="14" y="14" width="72" height="72" rx="20" fill="#3B82F6"/><text x="50" y="68" text-anchor="middle" font-size="52" font-weight="900" fill="#FFFFFF">4</text>`),
+        ball: wrapSvg(`<circle cx="50" cy="50" r="34" fill="#FDE047" stroke="#EAB308" stroke-width="3"/><path d="M50 16c18 16 18 52 0 68" fill="none" stroke="#EF4444" stroke-width="10"/><path d="M50 16c-18 16-18 52 0 68" fill="none" stroke="#3B82F6" stroke-width="10"/><circle cx="50" cy="50" r="8" fill="#FFFFFF"/>`),
+        car: wrapSvg(`<path d="M22 52l10-20h36l10 20H22z" fill="#60A5FA"/><rect x="12" y="48" width="76" height="24" rx="10" fill="#EF4444"/><rect x="33" y="36" width="14" height="12" rx="3" fill="#E0F2FE"/><rect x="53" y="36" width="14" height="12" rx="3" fill="#E0F2FE"/><circle cx="28" cy="72" r="11" fill="#1E293B"/><circle cx="28" cy="72" r="5" fill="#CBD5E1"/><circle cx="72" cy="72" r="11" fill="#1E293B"/><circle cx="72" cy="72" r="5" fill="#CBD5E1"/><circle cx="82" cy="58" r="4" fill="#FDE047"/>`),
+        teddy: wrapSvg(`<circle cx="26" cy="26" r="13" fill="#B45309"/><circle cx="74" cy="26" r="13" fill="#B45309"/><circle cx="26" cy="26" r="7" fill="#FDE68A"/><circle cx="74" cy="26" r="7" fill="#FDE68A"/><circle cx="50" cy="52" r="30" fill="#D97706"/><ellipse cx="50" cy="61" rx="14" ry="11" fill="#FDE68A"/><circle cx="38" cy="46" r="4.5" fill="#1E293B"/><circle cx="62" cy="46" r="4.5" fill="#1E293B"/><ellipse cx="50" cy="57" rx="5" ry="3.8" fill="#78350F"/><path d="M44 65q6 5 12 0" fill="none" stroke="#78350F" stroke-width="2.8" stroke-linecap="round"/><polygon points="50,82 38,76 38,88" fill="#F43F5E"/><polygon points="50,82 62,76 62,88" fill="#F43F5E"/>`),
+        kite: wrapSvg(`<path d="M50 10l28 34-28 30-28-30z" fill="#EC4899"/><path d="M50 10l28 34-28 0z" fill="#FBBF24"/><path d="M50 44l-28 0 28 30z" fill="#38BDF8"/><line x1="50" y1="10" x2="50" y2="74" stroke="#FFF" stroke-width="3"/><line x1="22" y1="44" x2="78" y2="44" stroke="#FFF" stroke-width="3"/><path d="M50 74c-8 10 10 14 2 22" fill="none" stroke="#94A3B8" stroke-width="3.5" stroke-linecap="round"/>`)
+      };
+
+      /* =========================================================
+         3. FULL 7-DAY CURRICULUM FOR YOUNG CHILDREN (3-7 YRS)
+         ========================================================= */
+      const CURRICULUM = [
+        {
+          day: 1, theme: "Animals & Sounds", cn: "小动物农场", cover: "dog",
+          badge: "动物小侦探",
+          warmupQ: "Do you like cute animals?", warmupCn: "你喜欢可爱的小动物吗？",
+          words: [
+            { id: "dog",   en: "Dog",   cn: "小狗", ph: "/dɒɡ/",   sent: "The dog says woof woof!", tip: "学小狗汪汪叫两声吧！" },
+            { id: "cat",   en: "Cat",   cn: "小猫", ph: "/kæt/",   sent: "The cat says meow!", tip: "伸出小爪子喵喵叫！" },
+            { id: "duck",  en: "Duck",  cn: "小鸭", ph: "/dʌk/",   sent: "A yellow duck can swim.", tip: "学小鸭子摇摇摆摆走！" },
+            { id: "cow",   en: "Cow",   cn: "奶牛", ph: "/kaʊ/",   sent: "The cow says moo!", tip: "大声说出 M-O-O！" },
+            { id: "pig",   en: "Pig",   cn: "小猪", ph: "/pɪɡ/",   sent: "The pink pig is happy.", tip: "摸摸小鼻子笑一笑！" },
+            { id: "sheep", en: "Sheep", cn: "绵羊", ph: "/ʃiːp/",  sent: "The sheep is white and soft.", tip: "像棉花糖一样软软的！" },
+            { id: "bird",  en: "Bird",  cn: "小鸟", ph: "/bɜːrd/", sent: "The bird can fly high!", tip: "张开手臂当小翅膀！" },
+            { id: "fish",  en: "Fish",  cn: "小鱼", ph: "/fɪʃ/",   sent: "The fish swims in water.", tip: "双手合在一起游一游！" }
+          ],
+          moves: [
+            { en: "Jump like a frog 3 times!", cn: "像小青蛙一样跳三下！", icon: "jump", sec: 15 },
+            { en: "Fly like a little bird!", cn: "张开双臂像小鸟一样飞！", icon: "bird", sec: 15 },
+            { en: "Clap your hands fast!", cn: "快快拍拍你的小手！", icon: "clap", sec: 12 }
+          ],
+          story: [
+            { coco: "Welcome to Happy Farm! Look, who says woof woof?", cn: "欢迎来到开心农场！看，谁在汪汪叫呀？", prop: "dog",
+              opts: [{ en: "It is a dog!", cn: "是一只小狗！" }, { en: "Hello, dog!", cn: "你好，小狗！" }] },
+            { coco: "Great! Now I hear meow meow. Who is hiding?", cn: "太棒了！现在我听到喵喵叫。谁藏起来了？", prop: "cat",
+              opts: [{ en: "It is a cat!", cn: "是一只小猫！" }, { en: "I like the cat!", cn: "我喜欢小猫！" }] },
+            { coco: "Look at the pond! Can you see a yellow friend?", cn: "看小池塘！你看到黄色的朋友了吗？", prop: "duck",
+              opts: [{ en: "Yes, a yellow duck!", cn: "是的，一只小黄鸭！" }, { en: "Quack quack!", cn: "嘎嘎叫！" }] },
+            { coco: "The farm animals say thank you! Give them a hug or wave!", cn: "小动物们谢谢你！挥挥手告别吧！", prop: "sheep",
+              opts: [{ en: "Bye-bye, animals!", cn: "小动物们再见！" }, { en: "I love the farm!", cn: "我爱农场！" }] }
+          ],
+          chant: [
+            "Dog says woof, cat says meow,",
+            "Duck says quack, moo goes the cow!",
+            "Bird can fly, fish can swim,",
+            "Happy farm, come jump right in!"
+          ],
+          phonics: [
+            { letter: "D", sound: "/d/ /d/", word: "Dog", id: "dog" },
+            { letter: "C", sound: "/k/ /k/", word: "Cat", id: "cat" }
+          ],
+          starters: ["I like dogs!", "The cat says meow.", "I see a bird!"]
+        },
+        {
+          day: 2, theme: "Yummy Fruits", cn: "美味水果屋", cover: "apple",
+          badge: "水果小达人",
+          warmupQ: "Are you hungry for sweet fruit?", warmupCn: "你今天想吃甜甜的水果吗？",
+          words: [
+            { id: "apple",      en: "Apple",      cn: "苹果", ph: "/ˈæpl/",      sent: "I eat a red apple.", tip: "假装咬一大口，咔嚓！" },
+            { id: "banana",     en: "Banana",     cn: "香蕉", ph: "/bəˈnɑːnə/",  sent: "Monkeys love yellow bananas.", tip: "做剥香蕉皮的动作！" },
+            { id: "orange",     en: "Orange",     cn: "橙子", ph: "/ˈɒrɪndʒ/",   sent: "Orange juice is yummy.", tip: "闻一闻香香的橙子！" },
+            { id: "grape",      en: "Grape",      cn: "葡萄", ph: "/ɡreɪp/",     sent: "Purple grapes are sweet.", tip: "数一数有几颗葡萄！" },
+            { id: "strawberry", en: "Strawberry", cn: "草莓", ph: "/ˈstrɔːberi/",sent: "A red strawberry for you!", tip: "像小爱心一样红红的！" },
+            { id: "watermelon", en: "Watermelon", cn: "西瓜", ph: "/ˈwɔːtərmelən/", sent: "Watermelon is big and cool.", tip: "比划一个大大的圆！" },
+            { id: "pear",       en: "Pear",       cn: "梨子", ph: "/peər/",      sent: "The green pear is juicy.", tip: "嘴巴张圆读 pear！" },
+            { id: "mango",      en: "Mango",      cn: "芒果", ph: "/ˈmæŋɡoʊ/",   sent: "I love sweet mango!", tip: "摸摸肚子说 Yummy！" }
+          ],
+          moves: [
+            { en: "Stretch tall to pick an apple!", cn: "踮起脚尖摘高高的苹果！", icon: "apple", sec: 15 },
+            { en: "Peel a pretend banana!", cn: "一起来剥一根大香蕉吧！", icon: "banana", sec: 15 },
+            { en: "Rub your tummy and say Yummy!", cn: "摸摸小肚子大声说 Yummy！", icon: "heart", sec: 12 }
+          ],
+          story: [
+            { coco: "Let's make a fruit salad! What red fruit do you want?", cn: "我们来做水果沙拉吧！你想放什么红水果？", prop: "apple",
+              opts: [{ en: "I want an apple!", cn: "我想要一个苹果！" }, { en: "I want a strawberry!", cn: "我想要一颗草莓！" }] },
+            { coco: "Sweet! Now let's add something yellow and long.", cn: "真甜！现在加一个黄黄长长的水果。", prop: "banana",
+              opts: [{ en: "A yellow banana!", cn: "一根黄香蕉！" }, { en: "Yummy mango!", cn: "好吃的芒果！" }] },
+            { coco: "Oh, here is a huge green fruit with pink inside!", cn: "哇，这是一个外面绿绿里面粉粉的大水果！", prop: "watermelon",
+              opts: [{ en: "It is a watermelon!", cn: "是大西瓜！" }, { en: "So big and sweet!", cn: "又大又甜！" }] },
+            { coco: "Our fruit salad is ready! How does it taste?", cn: "水果沙拉做好啦！味道怎么样？", prop: "grape",
+              opts: [{ en: "It is yummy!", cn: "好好吃！" }, { en: "Thank you, Coco!", cn: "谢谢Coco老师！" }] }
+          ],
+          chant: [
+            "Red apple, yellow banana,",
+            "Purple grape and sweet mango!",
+            "Crunch, crunch, take a bite,",
+            "Fruit salad tastes so bright!"
+          ],
+          phonics: [
+            { letter: "A", sound: "/æ/ /æ/", word: "Apple", id: "apple" },
+            { letter: "B", sound: "/b/ /b/", word: "Banana", id: "banana" }
+          ],
+          starters: ["I like apples!", "Watermelon is yummy.", "Can I have a banana?"]
+        },
+        {
+          day: 3, theme: "Colors & Shapes", cn: "彩虹魔法屋", cover: "star",
+          badge: "彩虹小画家",
+          warmupQ: "What is your favorite color today?", warmupCn: "你今天最喜欢什么颜色呀？",
+          words: [
+            { id: "red",    en: "Red",    cn: "红色", ph: "/red/",     sent: "Look! A red heart.", tip: "在房间里找一样红色的东西！" },
+            { id: "blue",   en: "Blue",   cn: "蓝色", ph: "/bluː/",    sent: "The sky is blue.", tip: "指一指蓝色在哪里？" },
+            { id: "yellow", en: "Yellow", cn: "黄色", ph: "/ˈjeloʊ/",  sent: "A bright yellow star!", tip: "像太阳公公一样明亮！" },
+            { id: "green",  en: "Green",  cn: "绿色", ph: "/ɡriːn/",   sent: "The trees are green.", tip: "小草也是绿绿的！" },
+            { id: "pink",   en: "Pink",   cn: "粉色", ph: "/pɪŋk/",    sent: "I have a pink flower.", tip: "甜美温柔的粉色！" },
+            { id: "circle", en: "Circle", cn: "圆形", ph: "/ˈsɜːrkl/", sent: "Draw a big circle!", tip: "用手指在空中画个圆！" },
+            { id: "star",   en: "Star",   cn: "星星", ph: "/stɑːr/",   sent: "Twinkle little star!", tip: "十根手指一闪一闪！" },
+            { id: "heart",  en: "Heart",  cn: "爱心", ph: "/hɑːrt/",   sent: "I love you, big heart!", tip: "双手比一个大爱心！" }
+          ],
+          moves: [
+            { en: "Draw a giant circle in the air!", cn: "用手臂在空中画超大圆形！", icon: "circle", sec: 15 },
+            { en: "Make a heart with your hands!", cn: "用双手给爸爸妈妈比颗心！", icon: "heart", sec: 12 },
+            { en: "Twinkle fingers up high like stars!", cn: "举高双手像星星一样闪呀闪！", icon: "star", sec: 15 }
+          ],
+          story: [
+            { coco: "Welcome to Rainbow House! Find something red!", cn: "欢迎来到彩虹屋！找一找红色的宝贝！", prop: "red",
+              opts: [{ en: "I see red!", cn: "我看到红色了！" }, { en: "Red like an apple!", cn: "像苹果一样红！" }] },
+            { coco: "Awesome! Now paint the sky with a pretty color.", cn: "超棒！现在给天空涂上漂亮的颜色吧。", prop: "blue",
+              opts: [{ en: "Blue sky!", cn: "蓝色的天空！" }, { en: "Pink sky!", cn: "粉色的天空！" }] },
+            { coco: "Night is coming! What shiny shape is in the sky?", cn: "天黑啦！天空里有什么亮闪闪的形状？", prop: "star",
+              opts: [{ en: "A yellow star!", cn: "一颗黄星星！" }, { en: "Twinkle little star!", cn: "一闪一闪小星星！" }] },
+            { coco: "You painted magic! Let's send love with a shape.", cn: "你画得太神奇啦！送出一个爱的形状吧。", prop: "heart",
+              opts: [{ en: "A big pink heart!", cn: "一颗大粉爱心！" }, { en: "I love colors!", cn: "我喜欢颜色！" }] }
+          ],
+          chant: [
+            "Red and yellow, green and blue,",
+            "Pink is happy just like you!",
+            "Circle, star, and heart so bright,",
+            "Rainbow colors shine with light!"
+          ],
+          phonics: [
+            { letter: "R", sound: "/r/ /r/", word: "Red", id: "red" },
+            { letter: "S", sound: "/s/ /s/", word: "Star", id: "star" }
+          ],
+          starters: ["I like blue!", "I see a yellow star.", "This is a heart!"]
+        },
+        {
+          day: 4, theme: "My Body & Actions", cn: "身体动一动", cover: "clap",
+          badge: "活力小超人",
+          warmupQ: "Can you wave hello with your hands?", warmupCn: "你能挥挥小手打招呼吗？",
+          words: [
+            { id: "head",  en: "Head",  cn: "头",   ph: "/hed/",   sent: "Touch your head!", tip: "轻轻拍拍小脑袋！" },
+            { id: "eyes",  en: "Eyes",  cn: "眼睛", ph: "/aɪz/",   sent: "Blink your eyes!", tip: "眨眨亮晶晶的大眼睛！" },
+            { id: "nose",  en: "Nose",  cn: "鼻子", ph: "/noʊz/",  sent: "Point to your nose.", tip: "点一点小鼻尖！" },
+            { id: "mouth", en: "Mouth", cn: "嘴巴", ph: "/maʊθ/",  sent: "Open your mouth and say ah!", tip: "张大嘴巴说 Ah！" },
+            { id: "hands", en: "Hands", cn: "手",   ph: "/hændz/", sent: "Wash your hands!", tip: "举起双手摇一摇！" },
+            { id: "feet",  en: "Feet",  cn: "脚",   ph: "/fiːt/",  sent: "Stomp your feet!", tip: "轻轻跺跺小脚丫！" },
+            { id: "clap",  en: "Clap",  cn: "拍手", ph: "/klæp/",  sent: "Clap, clap, clap!", tip: "用力拍三下手！" },
+            { id: "jump",  en: "Jump",  cn: "跳跃", ph: "/dʒʌmp/", sent: "Jump up high!", tip: "原地高高跳起来！" }
+          ],
+          moves: [
+            { en: "Touch your head, then your nose!", cn: "先摸摸头，再点点鼻子！", icon: "nose", sec: 15 },
+            { en: "Stomp your feet boom boom!", cn: "咚咚咚，跺跺你的小脚！", icon: "feet", sec: 15 },
+            { en: "Clap 5 times and jump once!", cn: "拍五下手，再跳一下！", icon: "clap", sec: 12 }
+          ],
+          story: [
+            { coco: "Let's play Coco Says! Touch your head!", cn: "我们来玩Coco说游戏！摸摸你的头！", prop: "head",
+              opts: [{ en: "This is my head!", cn: "这是我的头！" }, { en: "Tap, tap, head!", cn: "拍拍头！" }] },
+            { coco: "Good listening! Now blink your big bright eyes!", cn: "听得真仔细！现在眨眨大眼睛！", prop: "eyes",
+              opts: [{ en: "I blink my eyes!", cn: "我眨眼睛啦！" }, { en: "Two happy eyes!", cn: "两只开心眼睛！" }] },
+            { coco: "Can you move your hands for me?", cn: "你能动一动你的小手吗？", prop: "hands",
+              opts: [{ en: "Clap my hands!", cn: "拍拍我的手！" }, { en: "Wave hello!", cn: "挥挥手！" }] },
+            { coco: "Hooray! Let's jump up together!", cn: "耶！一起跳起来庆祝吧！", prop: "jump",
+              opts: [{ en: "Jump up high!", cn: "高高跳起来！" }, { en: "That was fun!", cn: "真好玩！" }] }
+          ],
+          chant: [
+            "Head and shoulders, eyes and nose,",
+            "Clap your hands and touch your toes!",
+            "Stomp your feet and jump so high,",
+            "Smile and wave up to the sky!"
+          ],
+          phonics: [
+            { letter: "H", sound: "/h/ /h/", word: "Hands", id: "hands" },
+            { letter: "J", sound: "/dʒ/ /dʒ/", word: "Jump", id: "jump" }
+          ],
+          starters: ["Touch my nose!", "I can jump!", "Clap your hands!"]
+        },
+        {
+          day: 5, theme: "Happy Family", cn: "温暖一家人", cover: "home",
+          badge: "爱心小宝贝",
+          warmupQ: "Who is with you at home today?", warmupCn: "今天家里有谁陪着你呀？",
+          words: [
+            { id: "mom",     en: "Mom",     cn: "妈妈", ph: "/mɒm/",      sent: "I love my mom!", tip: "给妈妈一个甜甜的微笑！" },
+            { id: "dad",     en: "Dad",     cn: "爸爸", ph: "/dæd/",      sent: "My dad is strong.", tip: "大声说出 I love Dad!" },
+            { id: "grandma", en: "Grandma", cn: "奶奶/外婆", ph: "/ˈɡrænmɑː/", sent: "Grandma tells good stories.", tip: "奶奶讲故事最温暖啦！" },
+            { id: "grandpa", en: "Grandpa", cn: "爷爷/外公", ph: "/ˈɡrænpɑː/", sent: "Grandpa smiles at me.", tip: "向爷爷挥挥手！" },
+            { id: "baby",    en: "Baby",    cn: "小宝宝", ph: "/ˈbeɪbi/",  sent: "The baby is cute.", tip: "轻声说 Shh, sleeping baby!" },
+            { id: "brother", en: "Brother", cn: "哥哥/弟弟", ph: "/ˈbrʌðər/", sent: "My brother plays ball.", tip: "和好朋友一起玩吧！" },
+            { id: "sister",  en: "Sister",  cn: "姐姐/妹妹", ph: "/ˈsɪstər/", sent: "My sister can sing.", tip: "拉拉小手唱歌！" },
+            { id: "home",    en: "Home",    cn: "家",   ph: "/hoʊm/",     sent: "Sweet sweet home!", tip: "双手在头顶搭个小房子！" }
+          ],
+          moves: [
+            { en: "Make a house roof over your head!", cn: "双手在头顶搭一个温暖的小房子！", icon: "home", sec: 15 },
+            { en: "Give yourself a big warm hug!", cn: "张开双臂给自己一个大抱抱！", icon: "heart", sec: 12 },
+            { en: "Blow a kiss to your family!", cn: "给家人送一个甜甜的飞吻！", icon: "mom", sec: 12 }
+          ],
+          story: [
+            { coco: "Knock knock! Let's visit our sweet home!", cn: "咚咚咚！我们去拜访温暖的小家吧！", prop: "home",
+              opts: [{ en: "Hello, home!", cn: "你好，小家！" }, { en: "Come in, Coco!", cn: "请进，Coco！" }] },
+            { coco: "Look who baked cookies in the kitchen!", cn: "看谁在厨房烤了香香的饼干！", prop: "mom",
+              opts: [{ en: "It is Mom!", cn: "是妈妈！" }, { en: "I love Mom!", cn: "我爱妈妈！" }] },
+            { coco: "And who is reading a funny book on the sofa?", cn: "还有谁在沙发上读有趣的书呢？", prop: "dad",
+              opts: [{ en: "It is Dad!", cn: "是爸爸！" }, { en: "Hi, Grandpa!", cn: "嗨，爷爷！" }] },
+            { coco: "What a happy family! Say something sweet to them!", cn: "多幸福的一家人呀！说句甜蜜的话吧！", prop: "baby",
+              opts: [{ en: "I love my family!", cn: "我爱我的家人！" }, { en: "Group hug!", cn: "大家抱一抱！" }] }
+          ],
+          chant: [
+            "Mom and Dad, Grandma too,",
+            "Grandpa smiles at me and you!",
+            "Brother, sister, baby small,",
+            "Sweet home hugs us, one and all!"
+          ],
+          phonics: [
+            { letter: "M", sound: "/m/ /m/", word: "Mom", id: "mom" },
+            { letter: "F", sound: "/f/ /f/", word: "Family", id: "home" }
+          ],
+          starters: ["I love my mom!", "My dad is happy.", "This is my home."]
+        },
+        {
+          day: 6, theme: "Weather & Clothes", cn: "天气与穿搭", cover: "umbrella",
+          badge: "气象小主播",
+          warmupQ: "Look outside! What is the weather like?", warmupCn: "看看窗外，今天天气怎么样呀？",
+          words: [
+            { id: "sunny",    en: "Sunny",    cn: "晴天", ph: "/ˈsʌni/",     sent: "It is sunny today!", tip: "做太阳发光的动作！" },
+            { id: "rainy",    en: "Rainy",    cn: "下雨", ph: "/ˈreɪni/",    sent: "It is rainy. Drip drop!", tip: "手指学雨滴哗啦啦落下来！" },
+            { id: "cloudy",   en: "Cloudy",   cn: "多云", ph: "/ˈklaʊdi/",   sent: "White clouds are floating.", tip: "慢慢飘呀飘！" },
+            { id: "windy",    en: "Windy",    cn: "刮风", ph: "/ˈwɪndi/",    sent: "The wind goes whoosh!", tip: "鼓起小嘴巴吹风！" },
+            { id: "hat",      en: "Hat",      cn: "帽子", ph: "/hæt/",       sent: "Put on your hat.", tip: "做戴帽子的小动作！" },
+            { id: "coat",     en: "Coat",     cn: "外套", ph: "/koʊt/",      sent: "Wear a warm coat.", tip: "抱紧自己说好暖和！" },
+            { id: "shoes",    en: "Shoes",    cn: "鞋子", ph: "/ʃuːz/",      sent: "Put on your shoes!", tip: "指一指你的漂亮小鞋！" },
+            { id: "umbrella", en: "Umbrella", cn: "雨伞", ph: "/ʌmˈbrelə/",  sent: "Open your umbrella!", tip: "高举手臂撑开小雨伞！" }
+          ],
+          moves: [
+            { en: "Blow like the windy sky: whoosh!", cn: "像大风一样吹气：呼——！", icon: "windy", sec: 12 },
+            { en: "Make raindrops wiggle down!", cn: "十根手指从高处学雨滴落下！", icon: "rainy", sec: 15 },
+            { en: "Pretend to put on your hat & shoes!", cn: "假装戴上帽子、穿上鞋子！", icon: "hat", sec: 15 }
+          ],
+          story: [
+            { coco: "Oh look! The sun is shining bright today!", cn: "哇看！今天太阳照得亮晶晶！", prop: "sunny",
+              opts: [{ en: "It is sunny!", cn: "今天是晴天！" }, { en: "Put on a hat!", cn: "戴上小帽子！" }] },
+            { coco: "Wait... drip drop! Here comes a rain cloud!", cn: "等等……滴答滴答！雨云来啦！", prop: "rainy",
+              opts: [{ en: "It is rainy!", cn: "下雨啦！" }, { en: "Open my umbrella!", cn: "撑开我的雨伞！" }] },
+            { coco: "Now the wind blows cold! What should we wear?", cn: "风吹起来有点冷！我们该穿什么呀？", prop: "coat",
+              opts: [{ en: "A warm coat!", cn: "暖暖的外套！" }, { en: "Put on shoes!", cn: "穿上鞋子！" }] },
+            { coco: "You are ready for any weather, smart star!", cn: "什么天气都难不倒你，小机灵鬼！", prop: "umbrella",
+              opts: [{ en: "Let's go play!", cn: "我们去玩吧！" }, { en: "Thank you, Coco!", cn: "谢谢Coco！" }] }
+          ],
+          chant: [
+            "Sunny, sunny, wear a hat!",
+            "Rainy, rainy, drip-drop splat!",
+            "Open up your umbrella wide,",
+            "Put on coats and step outside!"
+          ],
+          phonics: [
+            { letter: "W", sound: "/w/ /w/", word: "Windy", id: "windy" },
+            { letter: "U", sound: "/ʌ/ /ʌ/", word: "Umbrella", id: "umbrella" }
+          ],
+          starters: ["It is sunny today!", "I have an umbrella.", "Put on my shoes!"]
+        },
+        {
+          day: 7, theme: "Numbers & Toys", cn: "玩具大派对", cover: "teddy",
+          badge: "派对小冠军",
+          warmupQ: "Ready for our Day 7 Toy Party?", warmupCn: "准备好参加第7天玩具大派对了吗？",
+          words: [
+            { id: "one",   en: "One",   cn: "一",   ph: "/wʌn/",   sent: "One happy smile!", tip: "伸出1根手指！" },
+            { id: "two",   en: "Two",   cn: "二",   ph: "/tuː/",   sent: "Two clapping hands!", tip: "伸出2根手指比耶！" },
+            { id: "three", en: "Three", cn: "三",   ph: "/θriː/",  sent: "Three red stars!", tip: "伸出3根手指！" },
+            { id: "four",  en: "Four",  cn: "四",   ph: "/fɔːr/",  sent: "Four bouncy balls!", tip: "伸出4根手指！" },
+            { id: "ball",  en: "Ball",  cn: "球",   ph: "/bɔːl/",  sent: "Bounce the ball!", tip: "学拍皮球咚咚咚！" },
+            { id: "car",   en: "Car",   cn: "小汽车", ph: "/kɑːr/", sent: "Beep beep, fast car!", tip: "转动小方向盘嘟嘟嘟！" },
+            { id: "teddy", en: "Teddy", cn: "泰迪熊", ph: "/ˈtedi/", sent: "Hug your teddy bear.", tip: "软软的熊熊抱一抱！" },
+            { id: "kite",  en: "Kite",  cn: "风筝", ph: "/kaɪt/",  sent: "Fly a colorful kite!", tip: "假装拉着风筝线跑起来！" }
+          ],
+          moves: [
+            { en: "Bounce a pretend ball 4 times!", cn: "假装拍大皮球四下！", icon: "ball", sec: 15 },
+            { en: "Drive your little car: beep beep!", cn: "开动小汽车：嘀嘀！", icon: "car", sec: 15 },
+            { en: "Count 1, 2, 3, 4 on your fingers!", cn: "伸出手指大声数 1、2、3、4！", icon: "four", sec: 12 }
+          ],
+          story: [
+            { coco: "Welcome to the Toy Party! Let's count to four together!", cn: "欢迎来到玩具派对！一起数到四吧！", prop: "four",
+              opts: [{ en: "One, two, three, four!", cn: "一、二、三、四！" }, { en: "Yay, party time!", cn: "耶，派对开始！" }] },
+            { coco: "Zoom zoom! What fast toy just rolled by?", cn: "嗖嗖！什么快快的小玩具开过来了？", prop: "car",
+              opts: [{ en: "A red car!", cn: "一辆红汽车！" }, { en: "Beep beep!", cn: "嘀嘀！" }] },
+            { coco: "Look how soft and cuddly this friend is!", cn: "看这个朋友多软多可爱！", prop: "teddy",
+              opts: [{ en: "It is a teddy bear!", cn: "是一只泰迪熊！" }, { en: "I hug teddy!", cn: "我抱抱熊熊！" }] },
+            { coco: "You finished all 7 days! Pick a toy to celebrate!", cn: "你完成了全部7天课程！选一个玩具庆祝吧！", prop: "kite",
+              opts: [{ en: "Fly a kite!", cn: "放风筝！" }, { en: "I am a superstar!", cn: "我是超级小明星！" }] }
+          ],
+          chant: [
+            "One, two, bounce the ball!",
+            "Three, four, cars stand tall!",
+            "Hug my teddy, fly my kite,",
+            "Toy party shines so bright!"
+          ],
+          phonics: [
+            { letter: "T", sound: "/t/ /t/", word: "Teddy", id: "teddy" },
+            { letter: "K", sound: "/k/ /k/", word: "Kite", id: "kite" }
+          ],
+          starters: ["One, two, three, four!", "I have a teddy!", "Beep beep, red car!"]
+        }
+      ];
+
+      /* =========================================================
+         4. STORAGE & STATE
+         ========================================================= */
+      const STORAGE_KEY = "teacher_coco_state_v1";
+      const DEFAULT_STATE = {
+        profile: {
+          name: "宝贝",
+          ageBand: "3-4",
+          durationMin: 60,
+          voiceRate: 0.78,
+          voiceURI: "",
+          bilingual: true,
+          autoRead: true,
+          muted: false
+        },
+        aiConfig: {
+          enabled: false,
+          baseUrl: "https://api.openai.com/v1",
+          apiKey: "",
+          model: "gpt-4o-mini"
+        },
+        progress: {
+          stars: 0,
+          totalMinutes: 0,
+          streak: 0,
+          lastStudyDate: "",
+          completedDays: {}, // { "1": { stars, minutes, date, words: [] } }
+          studyLog: []       // [{ date, day, theme, stars, minutes }]
+        }
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return structuredClone(DEFAULT_STATE);
+          const parsed = JSON.parse(raw);
+          return {
+            profile: { ...DEFAULT_STATE.profile, ...(parsed.profile || {}) },
+            aiConfig: { ...DEFAULT_STATE.aiConfig, ...(parsed.aiConfig || {}) },
+            progress: {
+              ...DEFAULT_STATE.progress,
+              ...(parsed.progress || {}),
+              completedDays: parsed.progress?.completedDays || {},
+              studyLog: Array.isArray(parsed.progress?.studyLog) ? parsed.progress.studyLog : []
+            }
+          };
+        } catch {
+          return structuredClone(DEFAULT_STATE);
+        }
+      }
+
+      const store = loadState();
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); } catch {}
+      }
+
+      function todayISO() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      }
+
+      /* Runtime session state */
+      const ui = {
+        screen: "home", // home | classroom | report
+        dayIndex: 0,
+        chapterIdx: 0,
+        paused: false,
+        sessionElapsedSec: 0,
+        chapterElapsedSec: 0,
+        sessionStars: 0,
+        sessionSpeakingTurns: 0,
+        practicedWords: new Set(),
+        doneChapters: new Set(),
+        cocoMood: "idle",
+        cocoLine: "Hi! I am Teacher Coco!",
+        cocoSub: "嗨！我是Coco老师！",
+        karaokeWordIdx: -1,
+        isSpeaking: false,
+        isListening: false,
+        lastTranscript: "",
+        voiceFeedback: "",
+        // Chapter-specific state
+        warmupStep: 0,
+        wordIdx: 0,
+        quizRound: 0,
+        quizChoices: [],
+        quizTarget: null,
+        quizLocked: false,
+        quizPickedId: null,
+        moveIdx: 0,
+        moveStage: "actions", // actions | eyerest
+        moveTimerSec: 0,
+        moveTimerActive: false,
+        eyeRestSec: 30,
+        storyTurn: 0,
+        storyPicked: null,
+        chantPlaying: false,
+        chantLineIdx: -1,
+        chatMessages: [],
+        chatBusy: false,
+        chatDraft: "",
+        // Parent gate
+        modalTab: "profile",
+        gateAnswer: 0,
+        gatePrompt: "",
+        gatePassed: false,
+        availableVoices: []
+      };
+
+      /* =========================================================
+         5. AUDIO ENGINE (WEB AUDIO SFX + WEB SPEECH TTS + ASR)
+         ========================================================= */
+      let audioCtx = null;
+      function getAudioCtx() {
+        if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playTone(freq, dur = 0.16, type = "sine", delay = 0, vol = 0.08) {
+        if (store.profile.muted) return;
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        try {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+          gain.gain.setValueAtTime(0.0001, ctx.currentTime + delay);
+          gain.gain.exponentialRampToValueAtTime(vol, ctx.currentTime + delay + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + delay + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + delay);
+          osc.stop(ctx.currentTime + delay + dur + 0.03);
+        } catch {}
+      }
+
+      const SFX = {
+        star() { playTone(523, 0.12, "triangle", 0, 0.09); playTone(659, 0.14, "triangle", 0.09, 0.09); playTone(784, 0.24, "triangle", 0.18, 0.1); },
+        pop()  { playTone(440, 0.08, "sine", 0, 0.06); playTone(580, 0.08, "sine", 0.05, 0.05); },
+        tryAgain() { playTone(320, 0.14, "sine", 0, 0.06); playTone(290, 0.18, "sine", 0.11, 0.05); },
+        chime() { playTone(523, 0.4, "sine", 0, 0.07); playTone(659, 0.45, "sine", 0.18, 0.06); playTone(1046, 0.7, "sine", 0.36, 0.06); },
+        party() { [523, 659, 784, 1046, 784, 1046].forEach((f, i) => playTone(f, 0.18, "triangle", i * 0.1, 0.09)); }
+      };
+
+      let karaokeTimer = null;
+      function loadVoices() {
+        if (!("speechSynthesis" in window)) return;
+        const list = window.speechSynthesis.getVoices() || [];
+        ui.availableVoices = list.filter(v => /^en[-_]/i.test(v.lang));
+        if (!ui.availableVoices.length) ui.availableVoices = list;
+      }
+      if ("speechSynthesis" in window) {
+        loadVoices();
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+      }
+
+      function stopSpeech() {
+        clearInterval(karaokeTimer);
+        karaokeTimer = null;
+        ui.isSpeaking = false;
+        ui.karaokeWordIdx = -1;
+        if (ui.cocoMood === "speaking") ui.cocoMood = "idle";
+        if ("speechSynthesis" in window) {
+          try { window.speechSynthesis.cancel(); } catch {}
+        }
+      }
+
+      function speak(text, cnSub = "", rateOverride = null, onDone = null) {
+        stopSpeech();
+        ui.cocoLine = text;
+        if (cnSub !== null && cnSub !== "") ui.cocoSub = cnSub;
+        const words = text.split(/\s+/).filter(Boolean);
+        const rate = rateOverride ?? store.profile.voiceRate ?? 0.78;
+        ui.isSpeaking = true;
+        ui.cocoMood = "speaking";
+        ui.karaokeWordIdx = 0;
+        updateCocoStageDOM();
+
+        // Fallback karaoke progress timer (also keeps UI alive if browser blocks TTS)
+        const approxMsPerWord = Math.max(260, Math.round(420 / Math.max(0.55, rate)));
+        let kIdx = 0;
+        karaokeTimer = setInterval(() => {
+          kIdx++;
+          if (kIdx < words.length) {
+            ui.karaokeWordIdx = kIdx;
+            updateCocoStageDOM();
+          } else {
+            clearInterval(karaokeTimer);
+          }
+        }, approxMsPerWord);
+
+        const finish = () => {
+          clearInterval(karaokeTimer);
+          karaokeTimer = null;
+          ui.isSpeaking = false;
+          ui.karaokeWordIdx = -1;
+          if (ui.cocoMood === "speaking") ui.cocoMood = "idle";
+          updateCocoStageDOM();
+          if (typeof onDone === "function") onDone();
+        };
+
+        if (store.profile.muted || !("speechSynthesis" in window)) {
+          setTimeout(finish, Math.min(4500, Math.max(900, words.length * approxMsPerWord)));
+          return;
+        }
+
+        try {
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = "en-US";
+          u.rate = rate;
+          u.pitch = 1.12;
+          let chosen = null;
+          if (store.profile.voiceURI) {
+            chosen = (window.speechSynthesis.getVoices() || []).find(v => v.voiceURI === store.profile.voiceURI);
+          }
+          if (!chosen) {
+            const all = window.speechSynthesis.getVoices() || [];
+            chosen = all.find(v => /en-US/i.test(v.lang) && /(samantha|ava|zira|aria|google us|natural)/i.test(v.name))
+                  || all.find(v => /en-US/i.test(v.lang))
+                  || all.find(v => /^en/i.test(v.lang));
+          }
+          if (chosen) u.voice = chosen;
+          let doneCalled = false;
+          const safeFinish = () => { if (!doneCalled) { doneCalled = true; finish(); } };
+          u.onend = safeFinish;
+          u.onerror = safeFinish;
+          window.speechSynthesis.speak(u);
+          // Safety net in case onend never fires in some webviews
+          setTimeout(safeFinish, Math.max(3000, words.length * approxMsPerWord + 2200));
+        } catch {
+          setTimeout(finish, Math.max(1000, words.length * approxMsPerWord));
+        }
+      }
+
+      let activeRecognition = null;
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+
+      function startListening(expectedPhrase, onResult) {
+        if (ui.isListening && activeRecognition) {
+          try { activeRecognition.stop(); } catch {}
+          ui.isListening = false;
+          updateCocoStageDOM();
+          return;
+        }
+        stopSpeech();
+        if (!SpeechRec) {
+          showToast("当前环境暂不支持麦克风识别，点“我说啦!”也能继续得星星哦 🌟");
+          return;
+        }
+        try {
+          const rec = new SpeechRec();
+          activeRecognition = rec;
+          rec.lang = "en-US";
+          rec.interimResults = false;
+          rec.maxAlternatives = 3;
+          ui.isListening = true;
+          ui.cocoMood = "listening";
+          ui.lastTranscript = "";
+          ui.voiceFeedback = "正在竖起耳朵听你说...";
+          render();
+
+          rec.onresult = (e) => {
+            const alts = Array.from(e.results[0] || []).map(r => r.transcript.trim());
+            const heard = alts[0] || "";
+            ui.isListening = false;
+            ui.lastTranscript = heard;
+            ui.sessionSpeakingTurns++;
+            if (typeof onResult === "function") onResult(heard, alts, expectedPhrase);
+          };
+          rec.onerror = () => {
+            ui.isListening = false;
+            ui.cocoMood = "idle";
+            ui.voiceFeedback = "没关系，声音大一点再试一次，或点击“我说啦!”";
+            render();
+          };
+          rec.onend = () => {
+            if (ui.isListening) {
+              ui.isListening = false;
+              ui.cocoMood = "idle";
+              render();
+            }
+          };
+          rec.start();
+        } catch {
+          ui.isListening = false;
+          ui.cocoMood = "idle";
+          showToast("未能启动麦克风，可使用按钮互动跟读");
+          render();
+        }
+      }
+
+      function fuzzyMatches(alts, expected) {
+        if (!expected) return true;
+        const expWords = expected.toLowerCase().replace(/[^a-z0-9\s]/g, "").split(/\s+/).filter(Boolean);
+        return alts.some(a => {
+          const heard = a.toLowerCase().replace(/[^a-z0-9\s]/g, "");
+          if (!heard) return false;
+          return expWords.some(w => w.length >= 2 && (heard.includes(w) || (w.length >= 4 && heard.includes(w.slice(0, 3)))));
+        });
+      }
+
+      /* =========================================================
+         6. CONFETTI & TOAST HELPERS
+         ========================================================= */
+      const confetti = { particles: [], raf: null };
+      function burstConfetti(count = 42) {
+        const canvas = document.getElementById("confetti-canvas");
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const palette = ["#FBBF24", "#F43F5E", "#38BDF8", "#34D399", "#A78BFA", "#FB923C"];
+        for (let i = 0; i < count; i++) {
+          confetti.particles.push({
+            x: canvas.width * (0.25 + Math.random() * 0.5),
+            y: canvas.height * 0.35,
+            vx: (Math.random() - 0.5) * 14,
+            vy: -Math.random() * 11 - 4,
+            size: 5 + Math.random() * 6,
+            rot: Math.random() * Math.PI * 2,
+            vr: (Math.random() - 0.5) * 0.25,
+            color: palette[i % palette.length],
+            life: 1
+          });
+        }
+        if (confetti.raf) return;
+        const tick = () => {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          confetti.particles = confetti.particles.filter(p => p.life > 0.02);
+          confetti.particles.forEach(p => {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.34;
+            p.vx *= 0.99;
+            p.rot += p.vr;
+            p.life -= 0.015;
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, p.life);
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+            ctx.restore();
+          });
+          if (confetti.particles.length) {
+            confetti.raf = requestAnimationFrame(tick);
+          } else {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            confetti.raf = null;
+          }
+        };
+        confetti.raf = requestAnimationFrame(tick);
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove("hidden");
+        el.classList.add("flex");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add("hidden");
+          el.classList.remove("flex");
+        }, 2800);
+      }
+
+      function awardStars(n = 1, celebrate = false) {
+        ui.sessionStars += n;
+        store.progress.stars += n;
+        saveState();
+        SFX.star();
+        if (celebrate) {
+          ui.cocoMood = "cheering";
+          burstConfetti(32);
+          setTimeout(() => {
+            if (ui.cocoMood === "cheering" && !ui.isSpeaking) {
+              ui.cocoMood = "idle";
+              updateCocoStageDOM();
+            }
+          }, 1800);
+        }
+      }
+
+      /* =========================================================
+         7. SMART KID-SAFE AI TUTOR (BUILT-IN + OPTIONAL API)
+         ========================================================= */
+      function builtInTutorReply(userText, day) {
+        const t = userText.toLowerCase();
+        const child = store.profile.name || "friend";
+        const wordHit = day.words.find(w => t.includes(w.en.toLowerCase()) || t.includes(w.cn));
+        if (wordHit) {
+          return {
+            en: `Yay! ${wordHit.en}! ${wordHit.sent} Can you say "${wordHit.en}" one more time?`,
+            cn: `哇！${wordHit.cn}！${wordHit.tip} 再跟我说一遍 ${wordHit.en} 吧！`
+          };
+        }
+        if (/(hello|hi|hey|morning|afternoon|good)/.test(t)) {
+          return { en: `Hello ${child}! So happy to talk with you! How are you feeling today?`, cn: `你好呀 ${child}！真开心和你聊天！你今天心情怎么样？` };
+        }
+        if (/(happy|great|good|yay|fun|nice)/.test(t)) {
+          return { en: `Hooray! I am happy too! What is your favorite ${day.theme.split(" ")[0].toLowerCase()} today?`, cn: `太棒啦！我也很开心！今天你最喜欢什么呢？` };
+        }
+        if (/(sad|tired|sleepy|angry|hungry)/.test(t)) {
+          return { en: `Aww, big hug for you, ${child}! Take a deep breath. Want to play a fun game?`, cn: `抱抱你呀 ${child}！深呼吸放松一下，我们继续玩个小游戏好吗？` };
+        }
+        if (/(red|blue|yellow|green|pink|orange|purple)/.test(t)) {
+          return { en: `Ooh, that is a super pretty color! Can you find something that color around you?`, cn: `哇，这个颜色超好看！能在房间里找到这个颜色的东西吗？` };
+        }
+        if (/(dog|cat|duck|cow|pig|bird|fish|sheep|animal)/.test(t)) {
+          return { en: `Animals are so cute! What sound does it make? Let's do it together!`, cn: `小动物太可爱啦！它怎么叫呀？我们一起学一学！` };
+        }
+        if (/(apple|banana|fruit|eat|yummy|orange|grape|mango|pear)/.test(t)) {
+          return { en: `Yum yum! That sounds delicious! Do you like sweet fruit?`, cn: `啊呜啊呜，听起来好美味！你喜欢甜甜的水果吗？` };
+        }
+        if (/(mom|dad|family|baby|grandma|grandpa|home)/.test(t)) {
+          return { en: `Your family is so sweet! Say "I love you!" to them today!`, cn: `你的家人真温暖！今天对他们说一句“I love you!”吧！` };
+        }
+        if (/(one|two|three|four|five|count|number)/.test(t)) {
+          return { en: `Awesome counting! One, two, three, four! Clap four times with me!`, cn: `数得真棒！一、二、三、四！跟我拍四下手！` };
+        }
+        if (/(bye|goodbye|see you|done)/.test(t)) {
+          return { en: `You did amazing today, ${child}! Bye-bye, see you tomorrow!`, cn: `今天表现太棒了 ${child}！明天见呀！` };
+        }
+        const pick = day.words[Math.floor(Math.random() * day.words.length)];
+        return {
+          en: `Super speaking, ${child}! Let's practice one fun word: "${pick.en}"! Can you say it?`,
+          cn: `表达得真勇敢 ${child}！我们再练一个好玩的新词：${pick.en}（${pick.cn}），试着说一遍吧！`
+        };
+      }
+
+      async function askTutor(userText) {
+        const day = CURRICULUM[ui.dayIndex];
+        ui.chatMessages.push({ role: "child", en: userText, cn: "" });
+        ui.chatDraft = "";
+        ui.chatBusy = true;
+        ui.sessionSpeakingTurns++;
+        render();
+
+        let reply = null;
+        if (store.aiConfig.enabled && store.aiConfig.apiKey.trim()) {
+          try {
+            const url = store.aiConfig.baseUrl.replace(/\/+$/, "") + "/chat/completions";
+            const sysPrompt = `You are Teacher Coco, a warm, joyful owl AI English teacher for a ${store.profile.ageBand}-year-old child named ${store.profile.name}. Today's lesson topic is "${day.theme}". Reply in STRICT JSON with keys "en" (1-2 very short, simple, encouraging English sentences with an easy follow-up question, suitable for toddlers) and "cn" (brief warm Simplified Chinese translation for parents). Never use inappropriate topics.`;
+            const history = ui.chatMessages.slice(-6).map(m => ({
+              role: m.role === "child" ? "user" : "assistant",
+              content: m.en
+            }));
+            const res = await fetch(url, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${store.aiConfig.apiKey.trim()}`
+              },
+              body: JSON.stringify({
+                model: store.aiConfig.model || "gpt-4o-mini",
+                messages: [{ role: "system", content: sysPrompt }, ...history],
+                temperature: 0.7,
+                max_tokens: 140
+              })
+            });
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            const data = await res.json();
+            const raw = data.choices?.[0]?.message?.content?.trim() || "";
+            try {
+              const cleaned = raw.replace(/^```json\s*|\s*```$/g, "");
+              const parsed = JSON.parse(cleaned);
+              if (parsed.en) reply = { en: parsed.en, cn: parsed.cn || "" };
+            } catch {
+              reply = { en: raw, cn: "（来自实时AI老师回复）" };
+            }
+          } catch (err) {
+            showToast("实时AI接口暂不可用，已自动切换为内置幼儿AI老师");
+            reply = builtInTutorReply(userText, day);
+          }
+        } else {
+          await new Promise(r => setTimeout(r, 420));
+          reply = builtInTutorReply(userText, day);
+        }
+
+        ui.chatBusy = false;
+        ui.chatMessages.push({ role: "coco", en: reply.en, cn: reply.cn });
+        awardStars(1, ui.chatMessages.filter(m => m.role === "child").length % 2 === 0);
+        render();
+        speak(reply.en, reply.cn);
+      }
+
+      /* =========================================================
+         8. LESSON TIMER & PACING (DEFAULT 60 MIN)
+         ========================================================= */
+      function getChapterMinutes(ch) {
+        const scale = (store.profile.durationMin || 60) / 60;
+        return Math.max(1, Math.round(ch.baseMin * scale));
+      }
+
+      function formatClock(totalSec) {
+        const s = Math.max(0, Math.floor(totalSec));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+      }
+
+      setInterval(() => {
+        if (ui.screen !== "classroom" || ui.paused) return;
+        ui.sessionElapsedSec++;
+        ui.chapterElapsedSec++;
+
+        // Update live timer text smoothly without re-rendering full DOM
+        const totalTargetSec = (store.profile.durationMin || 60) * 60;
+        const leftEl = document.getElementById("lesson-remaining");
+        const chLeftEl = document.getElementById("chapter-remaining");
+        const progEl = document.getElementById("lesson-progress-bar");
+        if (leftEl) leftEl.textContent = formatClock(totalTargetSec - ui.sessionElapsedSec);
+        if (chLeftEl) {
+          const chTarget = getChapterMinutes(CHAPTERS[ui.chapterIdx]) * 60;
+          chLeftEl.textContent = formatClock(chTarget - ui.chapterElapsedSec);
+        }
+        if (progEl) {
+          progEl.style.width = `${Math.min(100, (ui.sessionElapsedSec / totalTargetSec) * 100)}%`;
+        }
+
+        // Move action countdown
+        if (CHAPTERS[ui.chapterIdx].id === "move" && ui.moveTimerActive) {
+          if (ui.moveStage === "actions" && ui.moveTimerSec > 0) {
+            ui.moveTimerSec--;
+            const el = document.getElementById("move-countdown");
+            if (el) el.textContent = ui.moveTimerSec;
+            if (ui.moveTimerSec === 0) {
+              ui.moveTimerActive = false;
+              awardStars(1, true);
+              SFX.chime();
+              render();
+            }
+          } else if (ui.moveStage === "eyerest" && ui.eyeRestSec > 0) {
+            ui.eyeRestSec--;
+            const el = document.getElementById("eye-countdown");
+            if (el) el.textContent = ui.eyeRestSec;
+            if (ui.eyeRestSec === 0) {
+              ui.moveTimerActive = false;
+              awardStars(2, true);
+              SFX.chime();
+              speak("Great eye rest! Your eyes are sparkling again!", "护眼休息完成！眼睛亮晶晶啦！");
+              render();
+            }
+          }
+        }
+      }, 1000);
+
+      /* =========================================================
+         9. LESSON FLOW ACTIONS
+         ========================================================= */
+      function startDay(dayIdx, chapterIdx = 0) {
+        getAudioCtx();
+        ui.dayIndex = dayIdx;
+        ui.screen = "classroom";
+        ui.paused = false;
+        ui.sessionElapsedSec = 0;
+        ui.sessionStars = 0;
+        ui.sessionSpeakingTurns = 0;
+        ui.practicedWords = new Set();
+        ui.doneChapters = new Set();
+        ui.chatMessages = [];
+        enterChapter(chapterIdx);
+      }
+
+      function setupQuizRound() {
+        const day = CURRICULUM[ui.dayIndex];
+        const target = day.words[ui.quizRound % day.words.length];
+        const others = day.words.filter(w => w.id !== target.id);
+        for (let i = others.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [others[i], others[j]] = [others[j], others[i]];
+        }
+        const choices = [target, ...others.slice(0, 3)];
+        for (let i = choices.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [choices[i], choices[j]] = [choices[j], choices[i]];
+        }
+        ui.quizTarget = target;
+        ui.quizChoices = choices;
+        ui.quizLocked = false;
+        ui.quizPickedId = null;
+      }
+
+      function enterChapter(idx) {
+        stopSpeech();
+        ui.chantPlaying = false;
+        ui.chantLineIdx = -1;
+        ui.cocoMood = "idle";
+        ui.chapterIdx = idx;
+        ui.chapterElapsedSec = 0;
+        ui.voiceFeedback = "";
+        ui.lastTranscript = "";
+        ui.moveTimerActive = false;
+        const ch = CHAPTERS[idx];
+        const day = CURRICULUM[ui.dayIndex];
+        const name = store.profile.name || "friend";
+
+        if (ch.id === "warmup") {
+          ui.warmupStep = 0;
+          const greet = `Hello ${name}! Welcome to Day ${day.day}: ${day.theme}!`;
+          render();
+          if (store.profile.autoRead) speak(greet, `你好呀 ${name}！欢迎来到第${day.day}天：${day.cn}！`);
+        } else if (ch.id === "words") {
+          ui.wordIdx = 0;
+          const w = day.words[0];
+          render();
+          if (store.profile.autoRead) speak(`${w.en}! ${w.sent}`, `${w.cn} — ${w.tip}`);
+        } else if (ch.id === "listen") {
+          ui.quizRound = 0;
+          setupQuizRound();
+          render();
+          if (store.profile.autoRead) speak(`Listen and find: ${ui.quizTarget.en}!`, `听一听，点一点：${ui.quizTarget.cn}`);
+        } else if (ch.id === "move") {
+          ui.moveIdx = 0;
+          ui.moveStage = "actions";
+          ui.moveTimerSec = day.moves[0].sec;
+          ui.eyeRestSec = 30;
+          render();
+          if (store.profile.autoRead) speak(`Stand up and move! ${day.moves[0].en}`, `站起来动一动！${day.moves[0].cn}`);
+        } else if (ch.id === "story") {
+          ui.storyTurn = 0;
+          ui.storyPicked = null;
+          render();
+          const s = day.story[0];
+          if (store.profile.autoRead) speak(s.coco, s.cn);
+        } else if (ch.id === "chant") {
+          render();
+          if (store.profile.autoRead) speak("Let's sing a happy chant together!", "一起来唱开心的韵律儿歌吧！");
+        } else if (ch.id === "freetalk") {
+          if (ui.chatMessages.length === 0) {
+            ui.chatMessages.push({
+              role: "coco",
+              en: `Yay ${name}! It is free talk time! Tell me something about ${day.theme}!`,
+              cn: `耶 ${name}！自由对话时间到！用英语跟我聊聊今天学到的 ${day.cn} 吧！`
+            });
+          }
+          render();
+          if (store.profile.autoRead) speak(ui.chatMessages[ui.chatMessages.length - 1].en, ui.chatMessages[ui.chatMessages.length - 1].cn);
+        }
+      }
+
+      function nextChapter() {
+        ui.doneChapters.add(CHAPTERS[ui.chapterIdx].id);
+        if (ui.chapterIdx < CHAPTERS.length - 1) {
+          enterChapter(ui.chapterIdx + 1);
+        } else {
+          finishLesson();
+        }
+      }
+
+      function finishLesson() {
+        stopSpeech();
+        const day = CURRICULUM[ui.dayIndex];
+        const mins = Math.max(1, Math.round(ui.sessionElapsedSec / 60));
+        const today = todayISO();
+        const prevDate = store.progress.lastStudyDate;
+        if (prevDate !== today) {
+          const yesterday = new Date(Date.now() - 86400000);
+          const yISO = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, "0")}-${String(yesterday.getDate()).padStart(2, "0")}`;
+          store.progress.streak = prevDate === yISO ? (store.progress.streak || 0) + 1 : 1;
+          store.progress.lastStudyDate = today;
+        }
+        store.progress.totalMinutes += mins;
+        const prev = store.progress.completedDays[day.day];
+        store.progress.completedDays[day.day] = {
+          stars: Math.max(prev?.stars || 0, ui.sessionStars),
+          minutes: mins,
+          date: today,
+          words: Array.from(ui.practicedWords)
+        };
+        store.progress.studyLog.unshift({
+          date: today,
+          day: day.day,
+          theme: day.cn,
+          stars: ui.sessionStars,
+          minutes: mins
+        });
+        store.progress.studyLog = store.progress.studyLog.slice(0, 30);
+        saveState();
+
+        ui.screen = "report";
+        ui.cocoMood = "cheering";
+        render();
+        SFX.party();
+        burstConfetti(75);
+        speak(`Hooray ${store.profile.name}! You finished Day ${day.day} and earned ${ui.sessionStars} stars!`, `太棒了！你完成了第${day.day}天课程，获得 ${ui.sessionStars} 颗星星！`);
+      }
+
+      /* =========================================================
+         10. COCO STAGE PARTIAL UPDATE (SMOOTH KARAOKE)
+         ========================================================= */
+      function renderKaraokeText(text) {
+        const words = text.split(/\s+/).filter(Boolean);
+        return words.map((w, i) => {
+          const active = ui.isSpeaking && i === ui.karaokeWordIdx;
+          return `<span class="${active ? "karaoke-active" : ""}">${esc(w)}</span>`;
+        }).join(" ");
+      }
+
+      function updateCocoStageDOM() {
+        const avatarHost = document.getElementById("coco-avatar-host");
+        const lineEl = document.getElementById("coco-speech-en");
+        const subEl = document.getElementById("coco-speech-cn");
+        const waveEl = document.getElementById("coco-wave");
+        if (avatarHost) {
+          const wrap = avatarHost.querySelector(".coco-wrap");
+          if (wrap) wrap.setAttribute("data-mood", ui.cocoMood);
+        }
+        if (lineEl) lineEl.innerHTML = renderKaraokeText(ui.cocoLine);
+        if (subEl) subEl.textContent = ui.cocoSub;
+        if (waveEl) waveEl.style.opacity = ui.isSpeaking ? "1" : "0.2";
+      }
+
+      function esc(s) {
+        return String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      }
+
+      /* =========================================================
+         11. VIEW RENDERERS
+         ========================================================= */
+      function render() {
+        const root = document.getElementById("app");
+        if (!root) return;
+        if (ui.screen === "home") root.innerHTML = renderHome();
+        else if (ui.screen === "classroom") root.innerHTML = renderClassroom();
+        else if (ui.screen === "report") root.innerHTML = renderReport();
+        bindEvents();
+      }
+
+      function renderHome() {
+        const p = store.profile;
+        const prog = store.progress;
+        const totalMin = p.durationMin || 60;
+        const doneCount = Object.keys(prog.completedDays).length;
+
+        return `
+        <header class="flex items-center justify-between gap-2 py-4 mb-3 border-b border-[var(--border)]">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-10 h-10 rounded-2xl tint-primary flex items-center justify-center shrink-0">
+              <div class="w-7 h-7">${UI_ICONS.star}</div>
+            </div>
+            <div class="min-w-0">
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight truncate">Coco老师 · 每日英语口语</h1>
+              <p class="text-xs text-[var(--muted-foreground)] truncate">3–7岁幼儿专属AI口语外教 · 每天${totalMin}分钟</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <div class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-xs font-bold tabular-nums">
+              <span>🔥 ${prog.streak || 0} 天</span>
+              <span class="text-[var(--muted-foreground)]">|</span>
+              <span>⭐ ${prog.stars || 0}</span>
+            </div>
+            <button data-action="open-parent" class="touch-btn flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] hover:bg-[var(--secondary)] text-xs font-semibold">
+              ${UI_ICONS.settings}
+              <span class="hidden sm:inline">家长中心</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Hero Card -->
+        <section class="rounded-3xl bg-[var(--card)] border border-[var(--border)] p-5 sm:p-7 mb-6 shadow-sm">
+          <div class="flex flex-col sm:flex-row items-center gap-5 sm:gap-7">
+            <div class="shrink-0">${renderCoco("idle", "w-28 h-28 sm:w-36 sm:h-36")}</div>
+            <div class="flex-1 text-center sm:text-left min-w-0">
+              <div class="text-xs font-bold text-[var(--primary)] mb-1">欢迎回来，${esc(p.name)}！今日进度 ${doneCount}/7 主题</div>
+              <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight mb-2">每天1小时，开口说地道英语</h2>
+              <p class="text-sm text-[var(--muted-foreground)] mb-4 max-w-xl">
+                专为幼儿注意力曲线设计：把 <strong class="text-[var(--foreground)]">${totalMin}分钟</strong> 科学拆解为热身、单词卡、听音寻宝、律动护眼操、绘本对话、儿歌拼读与自由对话 7 个趣味环节。
+              </p>
+
+              <!-- Duration Mode Selector + Primary CTA -->
+              <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+                <button data-action="start-next" class="touch-btn px-6 py-3 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] font-extrabold text-sm sm:text-base shadow-sm hover:opacity-95 flex items-center gap-2">
+                  <span>▶</span>
+                  <span>开始第 ${Math.min(7, (ui.dayIndex + 1))} 天课程（${totalMin}分钟）</span>
+                </button>
+                <div class="inline-flex items-center p-1 rounded-2xl bg-[var(--background)] border border-[var(--border)] text-xs font-bold">
+                  ${[60, 30, 15].map(m => `
+                    <button data-action="set-dur" data-val="${m}" class="touch-btn px-3 py-1.5 rounded-xl ${totalMin === m ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"}">${m}分</button>
+                  `).join("")}
+                </div>
+              </div>
+              <div class="flex sm:hidden items-center justify-center gap-3 mt-4 text-xs font-bold tabular-nums text-[var(--muted-foreground)]">
+                <span>🔥 坚持 ${prog.streak || 0} 天</span>
+                <span>⭐ 星星 ${prog.stars || 0}</span>
+                <span>⏱ 累计 ${prog.totalMinutes || 0} 分钟</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 60-Min Daily Lesson Plan Strip -->
+        <section class="mb-6">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-extrabold">每日 ${totalMin} 分钟黄金课堂节奏</h3>
+            <span class="text-xs text-[var(--muted-foreground)]">内置 20-20-20 护眼休息</span>
+          </div>
+          <div class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
+            ${CHAPTERS.map((ch, i) => `
+              <button data-action="quick-chapter" data-ch="${i}" class="touch-btn shrink-0 w-32 sm:flex-1 rounded-2xl bg-[var(--card)] border border-[var(--border)] p-3 text-left hover:border-[var(--primary)]">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="w-8 h-8 rounded-xl flex items-center justify-center p-1.5" style="background-color: color-mix(in srgb, ${ch.color} 18%, transparent);">${UI_ICONS[ch.icon]}</span>
+                  <span class="text-xs font-extrabold tabular-nums text-[var(--muted-foreground)]">${getChapterMinutes(ch)}分钟</span>
+                </div>
+                <div class="text-xs font-extrabold truncate">${i + 1}. ${ch.label}</div>
+                <div class="text-xs text-[var(--muted-foreground)] truncate">${ch.en}</div>
+              </button>
+            `).join("")}
+          </div>
+        </section>
+
+        <!-- 7-Day Themed Curriculum -->
+        <section>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-extrabold">7天主题口语课程表</h3>
+            <span class="text-xs text-[var(--muted-foreground)]">${store.aiConfig.enabled && store.aiConfig.apiKey ? "🟢 已启用实时AI对话" : "✨ 内置幼儿AI老师已就绪"}</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+            ${CURRICULUM.map((d, idx) => {
+              const done = prog.completedDays[d.day];
+              const active = idx === ui.dayIndex;
+              return `
+              <button data-action="select-day" data-day="${idx}" class="touch-btn rounded-3xl bg-[var(--card)] border-2 ${active ? "border-[var(--primary)]" : "border-[var(--border)]"} p-4 text-left flex flex-col gap-2 hover:border-[var(--primary)] relative">
+                ${done ? `<span class="absolute top-3 right-3 px-2 py-0.5 rounded-full tint-success text-[var(--success)] text-xs font-bold flex items-center gap-1">✓ ${done.stars}★</span>` : ""}
+                <div class="w-16 h-16 mx-auto my-1">${WORD_ART[d.cover]}</div>
+                <div>
+                  <div class="text-xs font-bold text-[var(--muted-foreground)]">DAY ${d.day}</div>
+                  <div class="text-sm font-extrabold leading-snug">${d.cn}</div>
+                  <div class="text-xs text-[var(--muted-foreground)] truncate">${d.theme}</div>
+                </div>
+                <div class="mt-auto pt-1 flex items-center justify-between text-xs font-semibold text-[var(--primary)]">
+                  <span>8词 · 绘本 · 儿歌</span>
+                  <span>→</span>
+                </div>
+              </button>`;
+            }).join("")}
+          </div>
+        </section>
+        `;
+      }
+
+      function renderClassroom() {
+        const day = CURRICULUM[ui.dayIndex];
+        const ch = CHAPTERS[ui.chapterIdx];
+        const totalTargetSec = (store.profile.durationMin || 60) * 60;
+        const chTargetSec = getChapterMinutes(ch) * 60;
+        const pct = Math.min(100, (ui.sessionElapsedSec / totalTargetSec) * 100);
+
+        return `
+        <!-- Classroom Top Bar -->
+        <header class="sticky top-0 z-20 -mx-3 sm:-mx-6 px-3 sm:px-6 pt-3 pb-2.5 bg-[var(--background)]/95 backdrop-blur border-b border-[var(--border)] mb-4">
+          <div class="flex items-center justify-between gap-2 max-w-5xl mx-auto">
+            <div class="flex items-center gap-2 min-w-0">
+              <button data-action="go-home" title="返回主页" class="touch-btn w-10 h-10 rounded-xl bg-[var(--card)] border border-[var(--border)] flex items-center justify-center shrink-0 hover:bg-[var(--secondary)]">
+                ${UI_ICONS.home}
+              </button>
+              <div class="min-w-0">
+                <div class="text-xs text-[var(--muted-foreground)] truncate">Day ${day.day} · ${day.cn}</div>
+                <div class="text-sm font-extrabold truncate">${ui.chapterIdx + 1}. ${ch.label}</div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <div class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs font-bold tabular-nums flex items-center gap-1.5">
+                <span class="hidden sm:inline text-[var(--muted-foreground)]">总剩余</span>
+                <span id="lesson-remaining">${formatClock(totalTargetSec - ui.sessionElapsedSec)}</span>
+              </div>
+              <div class="px-2.5 py-1.5 rounded-xl tint-warm text-xs font-extrabold tabular-nums">⭐ ${ui.sessionStars}</div>
+              <button data-action="toggle-pause" class="touch-btn px-2.5 py-1.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs font-bold">
+                ${ui.paused ? "▶ 继续" : "⏸ 暂停"}
+              </button>
+              <button data-action="toggle-mute" title="静音开关" class="touch-btn w-9 h-9 rounded-xl bg-[var(--card)] border border-[var(--border)] flex items-center justify-center">
+                ${store.profile.muted ? UI_ICONS.mute : UI_ICONS.speaker}
+              </button>
+            </div>
+          </div>
+
+          <!-- Progress Track & 7-Stop Rail -->
+          <div class="max-w-5xl mx-auto mt-2.5">
+            <div class="h-1.5 rounded-full bg-[var(--secondary)] overflow-hidden mb-2">
+              <div id="lesson-progress-bar" class="h-full rounded-full bg-[var(--primary)] transition-all duration-500" style="width:${pct}%"></div>
+            </div>
+            <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+              ${CHAPTERS.map((c, i) => {
+                const isCur = i === ui.chapterIdx;
+                const isDone = ui.doneChapters.has(c.id);
+                return `
+                <button data-action="jump-chapter" data-ch="${i}" class="touch-btn shrink-0 px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1 border ${isCur ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent" : isDone ? "tint-success text-[var(--success)] border-transparent" : "bg-[var(--card)] border-[var(--border)] text-[var(--muted-foreground)]"}">
+                  <span>${isDone ? "✓" : i + 1}</span>
+                  <span>${c.label}</span>
+                  <span class="opacity-75 tabular-nums">${getChapterMinutes(c)}m</span>
+                </button>`;
+              }).join("")}
+            </div>
+          </div>
+        </header>
+
+        <!-- Teacher Coco Stage -->
+        <section class="rounded-3xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5 mb-4 flex flex-col sm:flex-row items-center gap-4 shadow-sm">
+          <div id="coco-avatar-host" class="shrink-0">${renderCoco(ui.cocoMood, "w-24 h-24 sm:w-28 sm:h-28")}</div>
+          <div class="flex-1 w-full min-w-0 text-center sm:text-left">
+            <div class="flex items-center justify-center sm:justify-between gap-2 mb-1">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-extrabold text-[var(--primary)]">Teacher Coco</span>
+                <div id="coco-wave" class="flex items-center gap-0.5 h-5" style="opacity:${ui.isSpeaking ? 1 : 0.2}">
+                  <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+                </div>
+              </div>
+              <span class="hidden sm:inline text-xs text-[var(--muted-foreground)] tabular-nums">本环节建议 <span id="chapter-remaining">${formatClock(chTargetSec - ui.chapterElapsedSec)}</span></span>
+            </div>
+            <div id="coco-speech-en" class="text-lg sm:text-xl font-extrabold leading-snug tracking-tight mb-1">${renderKaraokeText(ui.cocoLine)}</div>
+            ${store.profile.bilingual ? `<div id="coco-speech-cn" class="text-sm text-[var(--muted-foreground)] mb-3">${esc(ui.cocoSub)}</div>` : `<div id="coco-speech-cn" class="hidden"></div>`}
+            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+              <button data-action="replay-normal" class="touch-btn px-3.5 py-2 rounded-xl tint-primary text-[var(--primary)] text-xs font-extrabold flex items-center gap-1.5">
+                ${UI_ICONS.speaker} <span>再听一遍</span>
+              </button>
+              <button data-action="replay-slow" class="touch-btn px-3.5 py-2 rounded-xl bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-extrabold">
+                🐢 慢速清晰读
+              </button>
+              <button data-action="toggle-bilingual" class="touch-btn px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-semibold text-[var(--muted-foreground)]">
+                ${store.profile.bilingual ? "隐藏中文" : "显示中文"}
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Chapter Interactive Area -->
+        <main class="animate-pop">
+          ${renderChapterBody(ch, day)}
+        </main>
+
+        <!-- Bottom Navigation -->
+        <footer class="flex items-center justify-between gap-3 mt-6 pt-4 border-t border-[var(--border)]">
+          <button data-action="prev-chapter" ${ui.chapterIdx === 0 ? "disabled" : ""} class="touch-btn px-4 py-3 rounded-2xl bg-[var(--card)] border border-[var(--border)] text-sm font-bold disabled:opacity-40">
+            ← 上一环节
+          </button>
+          <button data-action="next-chapter" class="touch-btn px-6 py-3 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-extrabold shadow-sm">
+            ${ui.chapterIdx < CHAPTERS.length - 1 ? `进入：${CHAPTERS[ui.chapterIdx + 1].label} →` : "🎉 完成今日课程，领取勋章"}
+          </button>
+        </footer>
+        `;
+      }
+
+      function renderChapterBody(ch, day) {
+        if (ch.id === "warmup") return renderWarmup(day);
+        if (ch.id === "words") return renderWords(day);
+        if (ch.id === "listen") return renderListen(day);
+        if (ch.id === "move") return renderMove(day);
+        if (ch.id === "story") return renderStory(day);
+        if (ch.id === "chant") return renderChant(day);
+        return renderFreeTalk(day);
+      }
+
+      /* Chapter 1: Warm-Up */
+      function renderWarmup(day) {
+        const name = store.profile.name || "friend";
+        const steps = [
+          {
+            title: "第一步：打个招呼 Say Hello!",
+            en: `Hello Coco! I am ${name}!`,
+            cn: `你好 Coco！我是 ${name}！`,
+            choices: [
+              { label: "👋 Hello, Coco!", say: `Hello Coco! I am ${name}!`, cn: "你好，Coco老师！" },
+              { label: "😊 Good morning!", say: "Good morning, Teacher Coco!", cn: "早上好，Coco老师！" },
+              { label: "🌟 Hi, friend!", say: "Hi friend! Let's play!", cn: "嗨朋友！我们一起玩吧！" }
+            ]
+          },
+          {
+            title: "第二步：今天心情怎么样？How are you?",
+            en: "How are you today?",
+            cn: "点一点你今天的心情表情，并跟着大声说出来：",
+            choices: [
+              { label: "😄 Happy!", say: "I am happy!", cn: "我很开心！" },
+              { label: "🤩 Excited!", say: "I am excited!", cn: "我超兴奋！" },
+              { label: "😴 A little sleepy", say: "I am a little sleepy, let's wake up!", cn: "有点困，动一动精神起来！" },
+              { label: "😋 Hungry!", say: "I am hungry!", cn: "我肚子饿啦！" }
+            ]
+          },
+          {
+            title: `第三步：今日主题热身 · ${day.cn}`,
+            en: day.warmupQ,
+            cn: day.warmupCn,
+            choices: [
+              { label: "👍 Yes, I do!", say: "Yes! I am ready!", cn: "是的！我准备好啦！" },
+              { label: "🎉 Let's go!", say: "Let's go, Teacher Coco!", cn: "出发吧，Coco老师！" }
+            ]
+          }
+        ];
+        const s = steps[Math.min(ui.warmupStep, steps.length - 1)];
+
+        return `
+        <div class="rounded-3xl bg-[var(--card)] border border-[var(--border)] p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-base font-extrabold">${s.title}</h3>
+            <div class="flex gap-1.5">
+              ${steps.map((_, i) => `<span class="w-2.5 h-2.5 rounded-full ${i <= ui.warmupStep ? "bg-[var(--primary)]" : "bg-[var(--secondary)]"}"></span>`).join("")}
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+            ${s.choices.map((c, i) => `
+              <button data-action="warmup-pick" data-idx="${i}" data-say="${esc(c.say)}" data-cn="${esc(c.cn)}" class="touch-btn p-4 rounded-2xl bg-[var(--background)] border-2 border-[var(--border)] hover:border-[var(--primary)] text-left flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-base font-extrabold">${esc(c.label)}</div>
+                  <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${esc(c.cn)}</div>
+                </div>
+                <span class="px-2.5 py-1 rounded-full tint-primary text-[var(--primary)] text-xs font-bold shrink-0">点击说</span>
+              </button>
+            `).join("")}
+          </div>
+          ${renderSpeakBar(s.en, "warmup")}
+        </div>`;
+      }
+
+      /* Chapter 2: Magic Words */
+      function renderWords(day) {
+        const w = day.words[ui.wordIdx];
+        const practiced = ui.practicedWords.has(w.id);
+
+        return `
+        <div class="rounded-3xl bg-[var(--card)] border border-[var(--border)] p-5 sm:p-6">
+          <!-- Mini Word Strip -->
+          <div class="flex gap-2 overflow-x-auto no-scrollbar pb-3 mb-4 border-b border-[var(--border)]">
+            ${day.words.map((item, idx) => {
+              const ok = ui.practicedWords.has(item.id);
+              const cur = idx === ui.wordIdx;
+              return `
+              <button data-action="pick-word" data-idx="${idx}" class="touch-btn shrink-0 px-3 py-1.5 rounded-2xl border text-xs font-bold flex items-center gap-1.5 ${cur ? "border-[var(--primary)] tint-primary text-[var(--primary)]" : ok ? "border-transparent tint-success text-[var(--success)]" : "border-[var(--border)] bg-[var(--background)]"}">
+                <span>${ok ? "★" : idx + 1}</span>
+                <span>${item.en}</span>
+              </button>`;
+            }).join("")}
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+            <!-- Big Illustrated Card -->
+            <button data-action="tap-word-card" class="touch-btn rounded-3xl bg-[var(--background)] border-2 border-[var(--border)] hover:border-[var(--primary)] p-6 flex flex-col items-center justify-center relative group">
+              ${practiced ? `<span class="absolute top-3 right-3 px-2.5 py-1 rounded-full tint-success text-[var(--success)] text-xs font-extrabold">✓ 已掌握</span>` : ""}
+              <div class="w-40 h-40 sm:w-48 sm:h-48 my-2 transition-transform group-hover:scale-105">${WORD_ART[w.id]}</div>
+              <span class="text-xs font-semibold text-[var(--muted-foreground)] mt-2">点击卡片听发音 🔊</span>
+            </button>
+
+            <!-- Word Info & Speak Controls -->
+            <div class="text-center md:text-left">
+              <div class="text-xs font-bold text-[var(--muted-foreground)] mb-1">单词 ${ui.wordIdx + 1} / ${day.words.length} · 已跟读 ${ui.practicedWords.size} 个</div>
+              <div class="text-4xl sm:text-5xl font-extrabold tracking-tight mb-1">${w.en}</div>
+              <div class="text-sm font-mono text-[var(--muted-foreground)] mb-3">${w.ph} ${store.profile.bilingual ? ` · <span class="font-sans font-bold text-[var(--foreground)]">${w.cn}</span>` : ""}</div>
+
+              <div class="p-3.5 rounded-2xl tint-sky mb-4">
+                <div class="text-sm font-extrabold mb-0.5">“${w.sent}”</div>
+                <div class="text-xs text-[var(--muted-foreground)]">小动作：${w.tip}</div>
+              </div>
+
+              ${renderSpeakBar(w.en, "word")}
+
+              <div class="flex items-center justify-center md:justify-start gap-2 mt-4">
+                <button data-action="word-prev" class="touch-btn px-4 py-2.5 rounded-xl bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-extrabold">← 上一个</button>
+                <button data-action="word-sentence" class="touch-btn px-4 py-2.5 rounded-xl tint-primary text-[var(--primary)] text-xs font-extrabold">🔊 读例句</button>
+                <button data-action="word-next" class="touch-btn px-4 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-extrabold">下一个 →</button>
+              </div>
+            </div>
+          </div>
+        </div>`;
+      }
+
+      function renderSpeakBar(expected, context) {
+        return `
+        <div class="flex flex-wrap items-center justify-center md:justify-start gap-2.5">
+          <button data-action="mic-speak" data-expect="${esc(expected)}" data-ctx="${context}" class="touch-btn relative px-5 py-3 rounded-full bg-[var(--error)] text-white text-sm font-extrabold flex items-center gap-2 shadow-sm ${ui.isListening ? "mic-pulse" : ""}">
+            ${UI_ICONS.mic}
+            <span>${ui.isListening ? "正在听你说..." : "按住/点击跟读"}</span>
+          </button>
+          <button data-action="manual-said" data-expect="${esc(expected)}" data-ctx="${context}" class="touch-btn px-4 py-3 rounded-full tint-success text-[var(--success)] text-sm font-extrabold">
+            ✓ 我大声读啦！
+          </button>
+        </div>
+        ${ui.voiceFeedback || ui.lastTranscript ? `
+          <div class="mt-3 p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-semibold flex flex-wrap items-center gap-2">
+            ${ui.lastTranscript ? `<span class="text-[var(--primary)]">听到你说：“${esc(ui.lastTranscript)}”</span>` : ""}
+            <span class="text-[var(--muted-foreground)]">${esc(ui.voiceFeedback)}</span>
+          </div>` : ""}`;
+      }
+
+      /* Chapter 3: Listen & Find Quiz */
+      function renderListen(day) {
+        if (!ui.quizTarget) setupQuizRound();
+        const roundTotal = day.words.length;
+        const t = ui.quizTarget;
+
+        return `
+        <div class="rounded-3xl bg-[var(--card)] border border-[var(--border)] p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-base font-extrabold">听音寻宝大挑战（第 ${Math.min(ui.quizRound + 1, roundTotal)} / ${roundTotal} 题）</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">听听 Coco 老师说的是哪个英文单词，点一点对应图片！</p>
+            </div>
+            <button data-action="quiz-prompt" class="touch-btn px-4 py-2.5 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-extrabold flex items-center gap-1.5">
+              ${UI_ICONS.speaker} <span>再听题目</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+            ${ui.quizChoices.map(c => {
+              const isPicked = ui.quizPickedId === c.id;
+              const isRight = ui.quizLocked && c.id === t.id;
+              const isWrongTap = isPicked && c.id !== t.id;
+              return `
+              <button data-action="quiz-pick" data-id="${c.id}" class="touch-btn rounded-3xl p-4 bg-[var(--background)] border-2 flex flex-col items-center gap-2 ${isRight ? "border-[var(--success)] tint-success scale-[1.03]" : isWrongTap ? "border-[var(--warning)] animate-wiggle" : "border-[var(--border)] hover:border-[var(--primary)]"}">
+                <div class="w-24 h-24 sm:w-28 sm:h-28">${WORD_ART[c.id]}</div>
+                <div class="text-sm font-extrabold">${ui.quizLocked || store.profile.bilingual ? c.en : "？"}</div>
+                ${store.profile.bilingual && ui.quizLocked ? `<div class="text-xs text-[var(--muted-foreground)]">${c.cn}</div>` : ""}
+              </button>`;
+            }).join("")}
+          </div>
+
+          ${ui.quizLocked ? `
+            <div class="mt-5 flex justify-center">
+              <button data-action="quiz-next" class="touch-btn px-6 py-3 rounded-2xl bg-[var(--success)] text-white text-sm font-extrabold shadow-sm">
+                ${ui.quizRound + 1 < roundTotal ? "下一题 →" : "全部找完啦！去律动休息 →"}
+              </button>
+            </div>` : ""}
+        </div>`;
+      }
+
+      /* Chapter 4: TPR Move & 20-20-20 Eye Rest */
+      function renderMove(day) {
+        if (ui.moveStage === "eyerest") {
+          return `
+          <div class="rounded-3xl bg-[var(--card)] border border-[var(--border)] p-6 sm:p-8 text-center">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full tint-success text-[var(--success)] text-xs font-extrabold mb-3">
+              👀 20-20-20 护眼小憩时间
+            </div>
+            <h3 class="text-xl sm:text-2xl font-extrabold mb-2">看看远处，让小眼睛放松一下吧！</h3>
+            <p class="text-sm text-[var(--muted-foreground)] mb-6 max-w-md mx-auto">跟着呼吸光圈慢慢闭眼休息，或者抬头望向窗外绿色植物与远方。</p>
+
+            <div class="relative w-40 h-40 mx-auto mb-6 flex items-center justify-center">
+              <div class="absolute inset-0 rounded-full tint-success animate-breathe"></div>
+              <div class="relative z-10 w-24 h-24 rounded-full bg-[var(--card)] border-2 border-[var(--success)] flex flex-col items-center justify-center shadow-sm">
+                <span id="eye-countdown" class="text-3xl font-extrabold tabular-nums text-[var(--success)]">${ui.eyeRestSec}</span>
+                <span class="text-xs text-[var(--muted-foreground)]">秒</span>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-3">
+              <button data-action="start-eyerest" class="touch-btn px-6 py-3 rounded-2xl bg-[var(--success)] text-white text-sm font-extrabold">
+                ${ui.moveTimerActive ? "放松倒计时中..." : ui.eyeRestSec === 0 ? "✓ 护眼完成！" : "▶ 开始 30 秒护眼休息"}
+              </button>
+              <button data-action="back-to-moves" class="touch-btn px-4 py-3 rounded-2xl bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-bold">
+                回到律动动作
+              </button>
+            </div>
+          </div>`;
+        }
+
+        const m = day.moves[ui.moveIdx];
+        const art = WORD_ART[m.icon] || UI_ICONS[m.icon] || UI_ICONS.heart;
+        return `
+        <div class="rounded-3xl bg-[var(--card)] border border-[var(--border)] p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h3 class="text-base font-extrabold">全身律动操 (${ui.moveIdx + 1}/${day.moves.length})</h3>
+            <button data-action="go-eyerest" class="touch-btn px-3.5 py-2 rounded-xl tint-success text-[var(--success)] text-xs font-extrabold">
+              👀 切换护眼休息
+            </button>
+          </div>
+          <div class="flex flex-col sm:flex-row items-center gap-6 p-5 rounded-3xl bg-[var(--background)] border border-[var(--border)]">
+            <div class="w-36 h-36 shrink-0">${art}</div>
+            <div class="flex-1 text-center sm:text-left">
+              <div class="text-2xl font-extrabold mb-1">${m.en}</div>
+              <div class="text-sm text-[var(--muted-foreground)] mb-4">${m.cn}</div>
+              <div class="flex flex-wrap items-center justify-center sm:justify-start gap-3">
+                <button data-action="start-move" class="touch-btn px-5 py-3 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-extrabold flex items-center gap-2">
+                  <span>${ui.moveTimerActive ? "进行中" : "▶ 开始动作"}</span>
+                  <span class="px-2 py-0.5 rounded-lg bg-black/15 tabular-nums"><span id="move-countdown">${ui.moveTimerSec}</span>s</span>
+                </button>
+                <button data-action="next-move" class="touch-btn px-4 py-3 rounded-2xl tint-success text-[var(--success)] text-sm font-extrabold">
+                  ${ui.moveIdx + 1 < day.moves.length ? "下一个动作 →" : "去护眼休息 👀 →"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>`;
+      }
+
+      /* Chapter 5: Story Time Role-Play */
+      function renderStory(day) {
+        const turn = day.story[ui.storyTurn];
+        return `
+        <div class="rounded-3xl bg-[var(--card)] border border-[var(--border)] p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-base font-extrabold">绘本剧场对话（第 ${ui.storyTurn + 1} / ${day.story.length} 幕）</h3>
+            <div class="flex gap-1.5">
+              ${day.story.map((_, i) => `<span class="w-6 h-2 rounded-full ${i <= ui.storyTurn ? "bg-[var(--chart-2)]" : "bg-[var(--secondary)]"}"></span>`).join("")}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+            <div class="md:col-span-5 rounded-3xl bg-[var(--background)] border border-[var(--border)] p-6 flex flex-col items-center justify-center">
+              <div class="w-36 h-36 sm:w-44 sm:h-44">${WORD_ART[turn.prop]}</div>
+              <div class="text-xs font-bold text-[var(--muted-foreground)] mt-2">点击任意选项，扮演故事小主角！</div>
+            </div>
+
+            <div class="md:col-span-7 space-y-3">
+              <div class="text-xs font-bold text-[var(--primary)]">轮到你用英语回复 Coco 老师啦：</div>
+              ${turn.opts.map((o, i) => `
+                <button data-action="story-pick" data-say="${esc(o.en)}" data-cn="${esc(o.cn)}" class="touch-btn w-full p-4 rounded-2xl border-2 text-left flex items-center justify-between gap-3 ${ui.storyPicked === o.en ? "border-[var(--success)] tint-success" : "border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)]"}">
+                  <div>
+                    <div class="text-base sm:text-lg font-extrabold">“${esc(o.en)}”</div>
+                    ${store.profile.bilingual ? `<div class="text-xs text-[var(--muted-foreground)] mt-0.5">${esc(o.cn)}</div>` : ""}
+                  </div>
+                  <span class="px-3 py-1.5 rounded-full tint-primary text-[var(--primary)] text-xs font-bold shrink-0">我说这句</span>
+                </button>
+              `).join("")}
+
+              <div class="pt-1">${renderSpeakBar(turn.opts[0].en, "story")}</div>
+
+              <div class="pt-2 flex justify-end">
+                <button data-action="story-next" class="touch-btn px-5 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-extrabold">
+                  ${ui.storyTurn + 1 < day.story.length ? "下一幕 →" : "故事完成！去唱儿歌 →"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>`;
+      }
+
+      /* Chapter 6: Chant & Phonics */
+      function renderChant(day) {
+        return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-7 rounded-3xl bg-[var(--card)] border border-[var(--border)] p-5 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div>
+                <h3 class="text-base font-extrabold">韵律跟读儿歌 Chant Time</h3>
+                <p class="text-xs text-[var(--muted-foreground)]">拍手打节拍，一句一句大声跟读！</p>
+              </div>
+              <button data-action="play-chant" class="touch-btn px-4 py-2.5 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-extrabold">
+                ${ui.chantPlaying ? "⏹ 停止朗读" : "🎵 全曲领读"}
+              </button>
+            </div>
+            <div class="space-y-2.5">
+              ${day.chant.map((line, i) => `
+                <button data-action="chant-line" data-idx="${i}" data-say="${esc(line)}" class="touch-btn w-full text-left p-4 rounded-2xl border-2 flex items-center justify-between gap-3 ${ui.chantLineIdx === i ? "border-[var(--chart-5)] tint-accent scale-[1.01]" : "border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)]"}">
+                  <span class="text-base sm:text-lg font-extrabold">${esc(line)}</span>
+                  <span class="text-xs font-bold text-[var(--muted-foreground)] shrink-0">🔊</span>
+                </button>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 rounded-3xl bg-[var(--card)] border border-[var(--border)] p-5 sm:p-6">
+            <h3 class="text-base font-extrabold mb-1">自然拼读小课堂 Phonics</h3>
+            <p class="text-xs text-[var(--muted-foreground)] mb-4">点击字母卡片，听字母自然发音！</p>
+            <div class="space-y-3">
+              ${day.phonics.map(ph => `
+                <button data-action="phonics-tap" data-say="${ph.letter}, ${ph.letter} says ${ph.word}! ${ph.word}!" data-cn="字母 ${ph.letter} 读作 ${ph.sound}，代表单词 ${ph.word}" class="touch-btn w-full p-4 rounded-2xl bg-[var(--background)] border-2 border-[var(--border)] hover:border-[var(--primary)] flex items-center gap-4 text-left">
+                  <div class="w-16 h-16 rounded-2xl tint-warm flex items-center justify-center text-3xl font-extrabold text-[var(--chart-4)] shrink-0">${ph.letter}${ph.letter.toLowerCase()}</div>
+                  <div class="flex-1 min-w-0">
+                    <div class="text-sm font-extrabold font-mono">${ph.sound}</div>
+                    <div class="text-lg font-extrabold">${ph.word}</div>
+                  </div>
+                  <div class="w-14 h-14 shrink-0">${WORD_ART[ph.id]}</div>
+                </button>
+              `).join("")}
+            </div>
+          </div>
+        </div>`;
+      }
+
+      /* Chapter 7: Free Talk with AI Tutor */
+      function renderFreeTalk(day) {
+        const isLive = store.aiConfig.enabled && store.aiConfig.apiKey.trim();
+        return `
+        <div class="rounded-3xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-base font-extrabold">AI自由口语对话 Free Talk</h3>
+              <p class="text-xs text-[var(--muted-foreground)]">${isLive ? "🟢 实时大模型AI老师模式" : "✨ 内置幼儿英语AI老师（无需配置API即可畅聊）"}</p>
+            </div>
+            <button data-action="open-parent-ai" class="touch-btn px-3 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-semibold text-[var(--muted-foreground)]">
+              配置AI接口
+            </button>
+          </div>
+
+          <!-- Conversation History -->
+          <div id="chat-log" class="space-y-3 mb-4 max-h-72 overflow-y-auto pr-1">
+            ${ui.chatMessages.map(m => m.role === "coco" ? `
+              <div class="flex items-start gap-2.5">
+                <div class="w-8 h-8 rounded-full tint-primary flex items-center justify-center text-sm shrink-0">🦉</div>
+                <button data-action="chat-replay" data-say="${esc(m.en)}" data-cn="${esc(m.cn || "")}" class="touch-btn text-left p-3 rounded-2xl rounded-tl-sm bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] max-w-[85%]">
+                  <div class="text-sm font-extrabold">${esc(m.en)} <span class="text-xs text-[var(--primary)] ml-1">🔊</span></div>
+                  ${store.profile.bilingual && m.cn ? `<div class="text-xs text-[var(--muted-foreground)] mt-0.5">${esc(m.cn)}</div>` : ""}
+                </button>
+              </div>
+            ` : `
+              <div class="flex justify-end">
+                <div class="p-3 rounded-2xl rounded-tr-sm bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-bold max-w-[80%]">${esc(m.en)}</div>
+              </div>
+            `).join("")}
+            ${ui.chatBusy ? `<div class="text-xs text-[var(--muted-foreground)] px-2">Coco 老师正在思考回复...</div>` : ""}
+          </div>
+
+          <!-- Starter Chips for Toddlers -->
+          <div class="flex gap-2 overflow-x-auto no-scrollbar pb-2 mb-3">
+            ${day.starters.map(s => `
+              <button data-action="chat-chip" data-say="${esc(s)}" class="touch-btn shrink-0 px-3.5 py-2 rounded-full tint-primary text-[var(--primary)] text-xs font-extrabold">
+                💬 ${esc(s)}
+              </button>
+            `).join("")}
+          </div>
+
+          <!-- Voice + Text Input -->
+          <form id="chat-form" class="flex items-center gap-2">
+            <button type="button" data-action="chat-mic" class="touch-btn relative w-12 h-12 rounded-full bg-[var(--error)] text-white flex items-center justify-center shrink-0 ${ui.isListening ? "mic-pulse" : ""}" title="语音开口说">
+              ${UI_ICONS.mic}
+            </button>
+            <input id="chat-input" type="text" value="${esc(ui.chatDraft)}" placeholder="点击红色麦克风开口说，或在这里输入英文..." class="flex-1 min-w-0 px-4 py-3 rounded-2xl bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--primary)]" />
+            <button type="submit" class="touch-btn px-5 py-3 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-extrabold shrink-0">
+              发送
+            </button>
+          </form>
+        </div>`;
+      }
+
+      /* Celebration & Daily Report Screen */
+      function renderReport() {
+        const day = CURRICULUM[ui.dayIndex];
+        const mins = Math.max(1, Math.round(ui.sessionElapsedSec / 60));
+        return `
+        <div class="max-w-3xl mx-auto py-6 sm:py-10">
+          <div class="rounded-3xl bg-[var(--card)] border border-[var(--border)] p-6 sm:p-8 text-center shadow-sm">
+            <div class="w-24 h-24 mx-auto mb-2">${UI_ICONS.trophy}</div>
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full tint-warm text-xs font-extrabold mb-2">
+              🏅 获得勋章：${day.badge}
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold mb-2">太棒啦，${esc(store.profile.name)}！</h1>
+            <p class="text-sm text-[var(--muted-foreground)] mb-6">你完成了 Day ${day.day} · ${day.cn}（${day.theme}）的口语课程！</p>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+              <div class="p-4 rounded-2xl bg-[var(--background)] border border-[var(--border)]">
+                <div class="text-2xl font-extrabold tabular-nums">⭐ ${ui.sessionStars}</div>
+                <div class="text-xs text-[var(--muted-foreground)] mt-1">本节星星</div>
+              </div>
+              <div class="p-4 rounded-2xl bg-[var(--background)] border border-[var(--border)]">
+                <div class="text-2xl font-extrabold tabular-nums">⏱ ${mins}m</div>
+                <div class="text-xs text-[var(--muted-foreground)] mt-1">学习时长</div>
+              </div>
+              <div class="p-4 rounded-2xl bg-[var(--background)] border border-[var(--border)]">
+                <div class="text-2xl font-extrabold tabular-nums">📖 ${ui.practicedWords.size}</div>
+                <div class="text-xs text-[var(--muted-foreground)] mt-1">跟读单词</div>
+              </div>
+              <div class="p-4 rounded-2xl bg-[var(--background)] border border-[var(--border)]">
+                <div class="text-2xl font-extrabold tabular-nums">🔥 ${store.progress.streak}天</div>
+                <div class="text-xs text-[var(--muted-foreground)] mt-1">连续打卡</div>
+              </div>
+            </div>
+
+            <div class="text-left mb-6">
+              <h2 class="text-sm font-extrabold mb-3">今日单词小贴纸（点击复习发音）</h2>
+              <div class="grid grid-cols-4 sm:grid-cols-8 gap-2">
+                ${day.words.map(w => `
+                  <button data-action="report-word" data-say="${w.en}" data-cn="${w.cn}" class="touch-btn p-2 rounded-2xl bg-[var(--background)] border border-[var(--border)] flex flex-col items-center gap-1 hover:border-[var(--primary)]">
+                    <div class="w-10 h-10">${WORD_ART[w.id]}</div>
+                    <span class="text-xs font-bold truncate w-full text-center">${w.en}</span>
+                  </button>
+                `).join("")}
+              </div>
+            </div>
+
+            <div class="no-print flex flex-wrap items-center justify-center gap-3">
+              <button data-action="print-report" class="touch-btn px-5 py-3 rounded-2xl bg-[var(--secondary)] text-[var(--secondary-foreground)] text-sm font-bold">
+                🖨 打印/保存学习报告
+              </button>
+              <button data-action="go-home" class="touch-btn px-6 py-3 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-extrabold">
+                返回课程主页 →
+              </button>
+            </div>
+          </div>
+        </div>`;
+      }
+
+      /* =========================================================
+         12. PARENT CONTROL PANEL (MATH-GATED)
+         ========================================================= */
+      function openParentModal(tab = "profile") {
+        ui.modalTab = tab;
+        const a = 4 + Math.floor(Math.random() * 6);
+        const b = 3 + Math.floor(Math.random() * 6);
+        ui.gatePrompt = `${a} + ${b} = ?`;
+        ui.gateAnswer = a + b;
+        ui.gatePassed = false;
+        renderModal();
+        const modal = document.getElementById("modal-root");
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }
+
+      function closeParentModal() {
+        const modal = document.getElementById("modal-root");
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }
+
+      function renderModal() {
+        const modal = document.getElementById("modal-root");
+        if (!ui.gatePassed) {
+          modal.innerHTML = `
+          <div class="w-full max-w-sm rounded-3xl bg-[var(--card)] border border-[var(--border)] p-6 shadow-xl animate-pop">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-base font-extrabold">家长验证门禁</h2>
+              <button data-maction="close" class="text-sm text-[var(--muted-foreground)] font-bold">✕</button>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)] mb-4">为了防止宝宝误触退出课程或修改设置，请先回答小算术题：</p>
+            <div class="text-center text-3xl font-extrabold my-4 py-3 rounded-2xl tint-primary text-[var(--primary)] tabular-nums">${ui.gatePrompt}</div>
+            <form id="gate-form" class="flex gap-2">
+              <input id="gate-input" type="number" inputmode="numeric" placeholder="输入答案" class="flex-1 px-4 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-bold" autofocus />
+              <button type="submit" class="touch-btn px-5 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-extrabold">进入</button>
+            </form>
+            <div id="gate-err" class="text-xs text-[var(--error)] font-bold mt-2 hidden">答案不对哦，再算一次吧～</div>
+          </div>`;
+          bindModalEvents();
+          return;
+        }
+
+        const p = store.profile;
+        const ai = store.aiConfig;
+        const prog = store.progress;
+        modal.innerHTML = `
+        <div class="w-full max-w-2xl max-h-[88vh] overflow-y-auto rounded-3xl bg-[var(--card)] border border-[var(--border)] p-5 sm:p-6 shadow-xl animate-pop">
+          <div class="flex items-center justify-between pb-3 mb-4 border-b border-[var(--border)]">
+            <h2 class="text-lg font-extrabold">家长控制台</h2>
+            <button data-maction="close" class="touch-btn px-3 py-1 rounded-xl bg-[var(--secondary)] text-xs font-bold">关闭</button>
+          </div>
+
+          <div class="flex gap-2 overflow-x-auto no-scrollbar mb-5">
+            ${[
+              { id: "profile", label: "宝宝与语音设置" },
+              { id: "ai", label: "实时AI引擎 (可选)" },
+              { id: "report", label: "学习记录与报告" }
+            ].map(t => `
+              <button data-maction="tab" data-tab="${t.id}" class="touch-btn shrink-0 px-4 py-2 rounded-xl text-xs font-extrabold ${ui.modalTab === t.id ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]"}">${t.label}</button>
+            `).join("")}
+          </div>
+
+          ${ui.modalTab === "profile" ? `
+            <div class="space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <label class="block">
+                  <span class="text-xs font-bold text-[var(--muted-foreground)]">宝宝昵称（英文或中文）</span>
+                  <input id="p-name" type="text" value="${esc(p.name)}" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-semibold" />
+                </label>
+                <label class="block">
+                  <span class="text-xs font-bold text-[var(--muted-foreground)]">年龄段难度提示</span>
+                  <select id="p-age" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-semibold">
+                    <option value="3-4" ${p.ageBand === "3-4" ? "selected" : ""}>3–4岁 · 启蒙磨耳朵</option>
+                    <option value="5-6" ${p.ageBand === "5-6" ? "selected" : ""}>5–6岁 · 句型开口说</option>
+                    <option value="7+" ${p.ageBand === "7+" ? "selected" : ""}>7岁+ · 自信表达</option>
+                  </select>
+                </label>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <label class="block">
+                  <span class="text-xs font-bold text-[var(--muted-foreground)]">每日课程时长</span>
+                  <select id="p-dur" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-semibold">
+                    <option value="60" ${p.durationMin === 60 ? "selected" : ""}>60 分钟（标准完整课）</option>
+                    <option value="30" ${p.durationMin === 30 ? "selected" : ""}>30 分钟（精简日常课）</option>
+                    <option value="15" ${p.durationMin === 15 ? "selected" : ""}>15 分钟（轻量体验课）</option>
+                  </select>
+                </label>
+                <label class="block">
+                  <span class="text-xs font-bold text-[var(--muted-foreground)]">Coco老师语速：<span id="p-rate-label" class="tabular-nums">${p.voiceRate}x</span></span>
+                  <input id="p-rate" type="range" min="0.55" max="1.05" step="0.05" value="${p.voiceRate}" class="mt-2.5 w-full accent-[var(--primary)]" />
+                </label>
+              </div>
+              ${ui.availableVoices.length ? `
+                <label class="block">
+                  <span class="text-xs font-bold text-[var(--muted-foreground)]">英语发声语音包</span>
+                  <select id="p-voice" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm">
+                    <option value="">自动选择最自然英语女声</option>
+                    ${ui.availableVoices.map(v => `<option value="${esc(v.voiceURI)}" ${p.voiceURI === v.voiceURI ? "selected" : ""}>${esc(v.name)} (${esc(v.lang)})</option>`).join("")}
+                  </select>
+                </label>` : ""}
+              <div class="flex flex-wrap gap-4 pt-1 text-sm font-semibold">
+                <label class="flex items-center gap-2 cursor-pointer">
+                  <input id="p-bilingual" type="checkbox" ${p.bilingual ? "checked" : ""} class="accent-[var(--primary)] w-4 h-4" />
+                  <span>显示中文辅助字幕</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer">
+                  <input id="p-autoread" type="checkbox" ${p.autoRead ? "checked" : ""} class="accent-[var(--primary)] w-4 h-4" />
+                  <span>切换环节自动朗读</span>
+                </label>
+              </div>
+              <div class="pt-2 flex justify-end gap-2">
+                <button data-maction="save-profile" class="touch-btn px-5 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-extrabold">保存设置</button>
+              </div>
+            </div>
+          ` : ui.modalTab === "ai" ? `
+            <div class="space-y-4">
+              <div class="p-3.5 rounded-2xl tint-sky text-xs leading-relaxed">
+                <strong>说明：</strong> 默认使用<strong>内置幼儿英语AI老师</strong>，无需配置即可在“自由对话”环节流畅陪聊。如需接入更开放的大模型对话（支持 OpenAI / Gemini OpenAI兼容 / DeepSeek 等接口），可在此填写。API Key 仅保存在当前浏览器本地 <code>localStorage</code>，不会上传至任何第三方。
+              </div>
+              <label class="flex items-center gap-2 text-sm font-bold cursor-pointer">
+                <input id="ai-enabled" type="checkbox" ${ai.enabled ? "checked" : ""} class="accent-[var(--primary)] w-4 h-4" />
+                <span>启用自定义实时AI接口（自由对话环节）</span>
+              </label>
+              <label class="block">
+                <span class="text-xs font-bold text-[var(--muted-foreground)]">API Base URL</span>
+                <input id="ai-base" type="text" value="${esc(ai.baseUrl)}" placeholder="https://api.openai.com/v1" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-mono" />
+              </label>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <label class="block">
+                  <span class="text-xs font-bold text-[var(--muted-foreground)]">API Key</span>
+                  <input id="ai-key" type="password" value="${esc(ai.apiKey)}" placeholder="sk-..." class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-mono" />
+                </label>
+                <label class="block">
+                  <span class="text-xs font-bold text-[var(--muted-foreground)]">模型名称 Model</span>
+                  <input id="ai-model" type="text" value="${esc(ai.model)}" placeholder="gpt-4o-mini" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm font-mono" />
+                </label>
+              </div>
+              <div class="pt-2 flex justify-end gap-2">
+                <button data-maction="save-ai" class="touch-btn px-5 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-extrabold">保存AI配置</button>
+              </div>
+            </div>
+          ` : `
+            <div class="space-y-4">
+              <div class="grid grid-cols-3 gap-3 text-center">
+                <div class="p-3 rounded-2xl bg-[var(--background)] border border-[var(--border)]">
+                  <div class="text-xl font-extrabold tabular-nums">${prog.streak || 0} 天</div>
+                  <div class="text-xs text-[var(--muted-foreground)]">连续打卡</div>
+                </div>
+                <div class="p-3 rounded-2xl bg-[var(--background)] border border-[var(--border)]">
+                  <div class="text-xl font-extrabold tabular-nums">${prog.totalMinutes || 0} 分</div>
+                  <div class="text-xs text-[var(--muted-foreground)]">累计时长</div>
+                </div>
+                <div class="p-3 rounded-2xl bg-[var(--background)] border border-[var(--border)]">
+                  <div class="text-xl font-extrabold tabular-nums">⭐ ${prog.stars || 0}</div>
+                  <div class="text-xs text-[var(--muted-foreground)]">累计星星</div>
+                </div>
+              </div>
+              <div>
+                <div class="text-xs font-bold text-[var(--muted-foreground)] mb-2">最近学习记录</div>
+                ${prog.studyLog.length ? `
+                  <div class="space-y-2 max-h-48 overflow-y-auto">
+                    ${prog.studyLog.map(l => `
+                      <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs">
+                        <span class="font-bold">Day ${l.day} · ${esc(l.theme)}</span>
+                        <span class="text-[var(--muted-foreground)] tabular-nums">${l.date} · ${l.minutes}m · ⭐${l.stars}</span>
+                      </div>
+                    `).join("")}
+                  </div>
+                ` : `<div class="p-4 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--muted-foreground)] text-center">还没有完成记录，陪宝宝开启第一节课吧！</div>`}
+              </div>
+              <div class="pt-2 flex flex-wrap justify-between gap-2">
+                <button data-maction="reset-progress" class="touch-btn px-4 py-2 rounded-xl tint-error text-[var(--error)] text-xs font-bold">清空所有学习记录</button>
+                <button data-maction="export-report" class="touch-btn px-4 py-2 rounded-xl bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-bold">导出 JSON 报告</button>
+              </div>
+            </div>
+          `}
+        </div>`;
+        bindModalEvents();
+      }
+
+      /* =========================================================
+         13. EVENT BINDING
+         ========================================================= */
+      function bindEvents() {
+        document.querySelectorAll("[data-action]").forEach(btn => {
+          btn.onclick = () => handleAction(btn.dataset.action, btn.dataset);
+        });
+        const chatForm = document.getElementById("chat-form");
+        if (chatForm) {
+          const inp = document.getElementById("chat-input");
+          inp.oninput = () => { ui.chatDraft = inp.value; };
+          chatForm.onsubmit = (e) => {
+            e.preventDefault();
+            const val = inp.value.trim();
+            if (!val || ui.chatBusy) return;
+            askTutor(val);
+          };
+        }
+        const chatLog = document.getElementById("chat-log");
+        if (chatLog) chatLog.scrollTop = chatLog.scrollHeight;
+      }
+
+      function handleAction(action, d) {
+        const day = CURRICULUM[ui.dayIndex];
+        switch (action) {
+          case "open-parent": openParentModal("profile"); break;
+          case "open-parent-ai": openParentModal("ai"); break;
+          case "set-dur":
+            store.profile.durationMin = Number(d.val);
+            saveState();
+            SFX.pop();
+            render();
+            break;
+          case "select-day":
+            ui.dayIndex = Number(d.day);
+            SFX.pop();
+            startDay(ui.dayIndex, 0);
+            break;
+          case "start-next": startDay(ui.dayIndex, 0); break;
+          case "quick-chapter": startDay(ui.dayIndex, Number(d.ch)); break;
+          case "go-home":
+            stopSpeech();
+            ui.screen = "home";
+            render();
+            break;
+          case "toggle-pause":
+            ui.paused = !ui.paused;
+            if (ui.paused) stopSpeech();
+            render();
+            break;
+          case "toggle-mute":
+            store.profile.muted = !store.profile.muted;
+            saveState();
+            if (store.profile.muted) stopSpeech();
+            render();
+            break;
+          case "toggle-bilingual":
+            store.profile.bilingual = !store.profile.bilingual;
+            saveState();
+            render();
+            break;
+          case "replay-normal": speak(ui.cocoLine, ui.cocoSub, store.profile.voiceRate); break;
+          case "replay-slow": speak(ui.cocoLine, ui.cocoSub, 0.56); break;
+          case "jump-chapter": enterChapter(Number(d.ch)); break;
+          case "prev-chapter": if (ui.chapterIdx > 0) enterChapter(ui.chapterIdx - 1); break;
+          case "next-chapter": nextChapter(); break;
+
+          // Warmup
+          case "warmup-pick":
+            awardStars(1, true);
+            if (ui.warmupStep < 2) ui.warmupStep++;
+            render();
+            speak(d.say, `真棒！“${d.cn}”`);
+            break;
+
+          // Words
+          case "pick-word":
+            ui.wordIdx = Number(d.idx);
+            ui.voiceFeedback = "";
+            ui.lastTranscript = "";
+            render();
+            speak(`${day.words[ui.wordIdx].en}!`, day.words[ui.wordIdx].cn);
+            break;
+          case "tap-word-card": {
+            const w = day.words[ui.wordIdx];
+            SFX.pop();
+            speak(`${w.en}! ${w.en}!`, `${w.cn} · ${w.tip}`);
+            break;
+          }
+          case "word-sentence": {
+            const w = day.words[ui.wordIdx];
+            speak(w.sent, w.tip);
+            break;
+          }
+          case "word-prev":
+            ui.wordIdx = (ui.wordIdx - 1 + day.words.length) % day.words.length;
+            ui.voiceFeedback = "";
+            render();
+            speak(day.words[ui.wordIdx].en, day.words[ui.wordIdx].cn);
+            break;
+          case "word-next":
+            ui.wordIdx = (ui.wordIdx + 1) % day.words.length;
+            ui.voiceFeedback = "";
+            render();
+            speak(day.words[ui.wordIdx].en, day.words[ui.wordIdx].cn);
+            break;
+
+          // Speech practice (mic or manual tap)
+          case "mic-speak":
+            startListening(d.expect, (heard, alts, expected) => {
+              const matched = fuzzyMatches(alts, expected);
+              if (d.ctx === "word") ui.practicedWords.add(day.words[ui.wordIdx].id);
+              if (matched) {
+                ui.voiceFeedback = "发音超级棒！给你一颗闪闪发光的星星！";
+                awardStars(2, true);
+                speak(`Awesome job! ${expected}!`, "发音超棒！太厉害啦！");
+              } else {
+                ui.voiceFeedback = "敢大声开口就很棒！再听 Coco 读一遍试试看～";
+                awardStars(1, false);
+                speak(`Good try! Listen: ${expected}!`, "勇敢开口就得一颗星！");
+              }
+              render();
+            });
+            break;
+          case "manual-said":
+            ui.sessionSpeakingTurns++;
+            if (d.ctx === "word") ui.practicedWords.add(day.words[ui.wordIdx].id);
+            ui.voiceFeedback = "大声说出来太棒啦！奖励星星！";
+            awardStars(1, true);
+            speak(`Yay! Great speaking! ${d.expect}!`, "开口说英语最棒啦！");
+            render();
+            break;
+
+          // Quiz
+          case "quiz-prompt":
+            speak(`Where is the ${ui.quizTarget.en}?`, `找一找：${ui.quizTarget.cn}`);
+            break;
+          case "quiz-pick":
+            if (ui.quizLocked) return;
+            ui.quizPickedId = d.id;
+            if (d.id === ui.quizTarget.id) {
+              ui.quizLocked = true;
+              ui.practicedWords.add(ui.quizTarget.id);
+              awardStars(2, true);
+              speak(`Yes! That is the ${ui.quizTarget.en}!`, `答对啦！这就是 ${ui.quizTarget.cn}！`);
+            } else {
+              SFX.tryAgain();
+              const wrong = day.words.find(w => w.id === d.id);
+              speak(`Almost! That is ${wrong ? wrong.en : "another one"}. Find ${ui.quizTarget.en}!`, `再试试哦！我们要找的是 ${ui.quizTarget.cn}`);
+            }
+            render();
+            break;
+          case "quiz-next":
+            if (ui.quizRound + 1 < day.words.length) {
+              ui.quizRound++;
+              setupQuizRound();
+              render();
+              speak(`Find the ${ui.quizTarget.en}!`, `听一听，找出：${ui.quizTarget.cn}`);
+            } else {
+              nextChapter();
+            }
+            break;
+
+          // Move & Eye Rest
+          case "start-move":
+            if (ui.moveTimerSec === 0) ui.moveTimerSec = day.moves[ui.moveIdx].sec;
+            ui.moveTimerActive = !ui.moveTimerActive;
+            if (ui.moveTimerActive) speak(day.moves[ui.moveIdx].en, day.moves[ui.moveIdx].cn);
+            render();
+            break;
+          case "next-move":
+            ui.moveTimerActive = false;
+            if (ui.moveIdx + 1 < day.moves.length) {
+              ui.moveIdx++;
+              ui.moveTimerSec = day.moves[ui.moveIdx].sec;
+              render();
+              speak(day.moves[ui.moveIdx].en, day.moves[ui.moveIdx].cn);
+            } else {
+              ui.moveStage = "eyerest";
+              ui.eyeRestSec = 30;
+              ui.cocoMood = "resting";
+              render();
+              speak("Now let's rest our eyes and look far away!", "现在让小眼睛放松休息一下，看看远方吧！");
+            }
+            break;
+          case "go-eyerest":
+            ui.moveStage = "eyerest";
+            ui.moveTimerActive = false;
+            ui.cocoMood = "resting";
+            render();
+            speak("Close your eyes gently or look far away.", "轻轻闭眼或望向远方，保护亮晶晶的小眼睛。");
+            break;
+          case "back-to-moves":
+            ui.moveStage = "actions";
+            ui.moveTimerActive = false;
+            ui.cocoMood = "idle";
+            render();
+            break;
+          case "start-eyerest":
+            if (ui.eyeRestSec === 0) ui.eyeRestSec = 30;
+            ui.moveTimerActive = !ui.moveTimerActive;
+            if (ui.moveTimerActive) {
+              ui.cocoMood = "resting";
+              SFX.chime();
+            }
+            render();
+            break;
+
+          // Story
+          case "story-pick":
+            ui.storyPicked = d.say;
+            ui.sessionSpeakingTurns++;
+            awardStars(1, true);
+            speak(`${d.say} Wonderful!`, `你选得真棒：“${d.cn}”`);
+            render();
+            break;
+          case "story-next":
+            if (ui.storyTurn + 1 < day.story.length) {
+              ui.storyTurn++;
+              ui.storyPicked = null;
+              render();
+              const s = day.story[ui.storyTurn];
+              speak(s.coco, s.cn);
+            } else {
+              nextChapter();
+            }
+            break;
+
+          // Chant & Phonics
+          case "chant-line":
+            ui.chantLineIdx = Number(d.idx);
+            awardStars(1, false);
+            render();
+            speak(d.say, "拍手跟读超有节奏感！");
+            break;
+          case "play-chant": {
+            if (ui.chantPlaying) {
+              ui.chantPlaying = false;
+              ui.chantLineIdx = -1;
+              stopSpeech();
+              render();
+              return;
+            }
+            ui.chantPlaying = true;
+            const startedDay = ui.dayIndex;
+            const playLine = (i) => {
+              if (!ui.chantPlaying || ui.screen !== "classroom" || CHAPTERS[ui.chapterIdx].id !== "chant" || ui.dayIndex !== startedDay) {
+                return;
+              }
+              if (i >= day.chant.length) {
+                ui.chantPlaying = false;
+                ui.chantLineIdx = -1;
+                awardStars(2, true);
+                render();
+                return;
+              }
+              ui.chantLineIdx = i;
+              render();
+              speak(day.chant[i], `第 ${i + 1} 句`, Math.max(0.65, store.profile.voiceRate - 0.05), () => {
+                setTimeout(() => playLine(i + 1), 220);
+              });
+            };
+            playLine(0);
+            break;
+          }
+          case "phonics-tap":
+            awardStars(1, false);
+            speak(d.say, d.cn);
+            break;
+
+          // Free Talk
+          case "chat-chip":
+            askTutor(d.say);
+            break;
+          case "chat-replay":
+            speak(d.say, d.cn || "");
+            break;
+          case "chat-mic":
+            startListening("", (heard) => {
+              if (heard) askTutor(heard);
+              else render();
+            });
+            break;
+
+          // Report
+          case "report-word":
+            speak(d.say, d.cn);
+            break;
+          case "print-report":
+            window.print();
+            break;
+        }
+      }
+
+      function bindModalEvents() {
+        const modal = document.getElementById("modal-root");
+        const gateForm = document.getElementById("gate-form");
+        if (gateForm) {
+          gateForm.onsubmit = (e) => {
+            e.preventDefault();
+            const val = Number(document.getElementById("gate-input").value);
+            if (val === ui.gateAnswer) {
+              ui.gatePassed = true;
+              renderModal();
+            } else {
+              document.getElementById("gate-err").classList.remove("hidden");
+            }
+          };
+        }
+        const rateInp = document.getElementById("p-rate");
+        if (rateInp) {
+          rateInp.oninput = () => {
+            const lbl = document.getElementById("p-rate-label");
+            if (lbl) lbl.textContent = `${rateInp.value}x`;
+          };
+        }
+        modal.querySelectorAll("[data-maction]").forEach(btn => {
+          btn.onclick = () => {
+            const a = btn.dataset.maction;
+            if (a === "close") closeParentModal();
+            else if (a === "tab") { ui.modalTab = btn.dataset.tab; renderModal(); }
+            else if (a === "save-profile") {
+              store.profile.name = document.getElementById("p-name").value.trim() || "宝贝";
+              store.profile.ageBand = document.getElementById("p-age").value;
+              store.profile.durationMin = Number(document.getElementById("p-dur").value);
+              store.profile.voiceRate = Number(document.getElementById("p-rate").value);
+              const vSel = document.getElementById("p-voice");
+              if (vSel) store.profile.voiceURI = vSel.value;
+              store.profile.bilingual = document.getElementById("p-bilingual").checked;
+              store.profile.autoRead = document.getElementById("p-autoread").checked;
+              saveState();
+              showToast("设置已保存 ✓");
+              closeParentModal();
+              render();
+            } else if (a === "save-ai") {
+              store.aiConfig.enabled = document.getElementById("ai-enabled").checked;
+              store.aiConfig.baseUrl = document.getElementById("ai-base").value.trim() || "https://api.openai.com/v1";
+              store.aiConfig.apiKey = document.getElementById("ai-key").value.trim();
+              store.aiConfig.model = document.getElementById("ai-model").value.trim() || "gpt-4o-mini";
+              saveState();
+              showToast("AI 配置已保存在本地 ✓");
+              closeParentModal();
+              render();
+            } else if (a === "reset-progress") {
+              if (confirm("确定要清空所有学习记录与星星吗？")) {
+                store.progress = structuredClone(DEFAULT_STATE.progress);
+                saveState();
+                showToast("学习记录已清空");
+                renderModal();
+                render();
+              }
+            } else if (a === "export-report") {
+              const blob = new Blob([JSON.stringify({ profile: store.profile, progress: store.progress }, null, 2)], { type: "application/json" });
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement("a");
+              link.href = url;
+              link.download = `coco-english-report-${todayISO()}.json`;
+              link.click();
+              URL.revokeObjectURL(url);
+            }
+          };
+        });
+      }
+
+      // Live theme-change support for subtle confetti/redraw safety
+      window.addEventListener("themechange", () => {});
+
+      // iPadOS Safari Audio & SpeechSynthesis unlock on first gesture
+      let iosAudioUnlocked = false;
+      const unlockIosAudio = () => {
+        if (iosAudioUnlocked) return;
+        iosAudioUnlocked = true;
+        try { getAudioCtx(); } catch {}
+        if ("speechSynthesis" in window) {
+          try {
+            const warm = new SpeechSynthesisUtterance("");
+            warm.volume = 0;
+            window.speechSynthesis.speak(warm);
+          } catch {}
+        }
+      };
+      document.addEventListener("touchstart", unlockIosAudio, { once: true, passive: true });
+      document.addEventListener("click", unlockIosAudio, { once: true });
+
+      // Gentle iPad "Add to Home Screen" hint banner (only when not standalone)
+      const isIosLike = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+      const bannerKey = "coco_ipad_banner_dismissed";
+      if (isIosLike && !isStandalone && !localStorage.getItem(bannerKey)) {
+        const bar = document.createElement("div");
+        bar.className = "no-print fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-3 rounded-2xl bg-[var(--card)] border border-[var(--border)] shadow-xl flex items-center gap-3 max-w-[92vw] text-xs font-semibold";
+        bar.innerHTML = `<span>📲 点 Safari <strong>分享</strong> → <strong>添加到主屏幕</strong>，即可全屏离线学英语！</span><button type="button" id="dismiss-ipad-tip" class="px-2.5 py-1 rounded-lg bg-[var(--secondary)] font-bold shrink-0">知道了</button>`;
+        document.body.appendChild(bar);
+        bar.querySelector("#dismiss-ipad-tip").onclick = () => {
+          localStorage.setItem(bannerKey, "1");
+          bar.remove();
+        };
+      }
+
+      // Register offline Service Worker (requires HTTPS or localhost)
+      if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").catch(() => {});
+        });
+      }
+
+      // Boot on next uncompleted day
+      const firstIncomplete = CURRICULUM.findIndex(d => !store.progress.completedDays[d.day]);
+      ui.dayIndex = firstIncomplete >= 0 ? firstIncomplete : 0;
+      render();
+    })();
+  </script>
+</body>
+</html>

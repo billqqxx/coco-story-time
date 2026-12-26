@@ -1,0 +1,11 @@
+{
+  "name": "coco-story-time",
+  "version": "2.1.0",
+  "private": true,
+  "description": "A hands-free, voice-first English storybook teacher for three-year-olds with a 16-week spiral curriculum.",
+  "type": "module",
+  "scripts": {
+    "build:site": "node scripts/build-site.mjs",
+    "test": "node tests/story-engine.test.mjs && node tests/ai-tutor.test.mjs && node tests/speech.test.mjs && node tests/worker.test.mjs && node tests/static-ui.test.mjs"
+  }
+}

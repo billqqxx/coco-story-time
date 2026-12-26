@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "Coco 故事时间 · 说给宝宝听，也听宝宝说",
+  "short_name": "Coco故事",
+  "description": "16周32个渐进故事的3岁英语绘本老师：Coco自动讲、等待宝宝开口并温柔回应；家长也可自选主题和单词。宝宝不用点屏幕。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FFF6E6",
+  "theme_color": "#FFF5DF",
+  "lang": "zh-CN",
+  "categories": ["education", "kids"],
+  "icons": [
+    { "src": "./icons/icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#CCFBF1"/>
+      <stop offset="55%" stop-color="#99F6E4"/>
+      <stop offset="100%" stop-color="#FEF3C7"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="35%" r="55%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <!-- Full-bleed background (iOS/iPadOS applies rounded mask automatically) -->
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <circle cx="256" cy="210" r="210" fill="url(#glow)"/>
+  <!-- Tiny decorative sparkles -->
+  <path d="M96 108l9 20 20 9-20 9-9 20-9-20-20-9 20-9z" fill="#FBBF24"/>
+  <path d="M416 122l7 15 15 7-15 7-7 15-7-15-15-7 15-7z" fill="#F43F5E" opacity="0.85"/>
+  <circle cx="110" cy="390" r="10" fill="#38BDF8" opacity="0.7"/>
+  <circle cx="408" cy="378" r="12" fill="#FBBF24" opacity="0.75"/>
+
+  <!-- Teacher Coco Owl -->
+  <g transform="translate(56,52) scale(2.86)">
+    <ellipse cx="70" cy="126" rx="34" ry="7" fill="rgba(15,118,110,0.16)"/>
+    <ellipse cx="52" cy="121" rx="10" ry="6" fill="#F59E0B"/>
+    <ellipse cx="88" cy="121" rx="10" ry="6" fill="#F59E0B"/>
+    <path d="M35 39 L28 18 L51 30 Z" fill="#0F766E"/>
+    <path d="M105 39 L112 18 L89 30 Z" fill="#0F766E"/>
+    <ellipse cx="70" cy="78" rx="44" ry="44" fill="#14B8A6"/>
+    <ellipse cx="70" cy="89" rx="29" ry="28" fill="#FEF3C7"/>
+    <path d="M58 88q6 5 12 0q6 5 12 0M62 100q8 5 16 0" fill="none" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" opacity="0.65"/>
+    <ellipse cx="26" cy="80" rx="12" ry="25" transform="rotate(14 26 80)" fill="#0D9488"/>
+    <ellipse cx="114" cy="78" rx="12" ry="25" transform="rotate(-18 114 78)" fill="#0D9488"/>
+    <circle cx="52" cy="57" r="19" fill="#FFFFFF"/>
+    <circle cx="88" cy="57" r="19" fill="#FFFFFF"/>
+    <circle cx="52" cy="57" r="20" fill="none" stroke="#F59E0B" stroke-width="3.6"/>
+    <circle cx="88" cy="57" r="20" fill="none" stroke="#F59E0B" stroke-width="3.6"/>
+    <line x1="72" y1="57" x2="68" y2="57" stroke="#F59E0B" stroke-width="3.6"/>
+    <circle cx="53" cy="57" r="9.5" fill="#1E293B"/>
+    <circle cx="56" cy="53.5" r="3.4" fill="#FFFFFF"/>
+    <circle cx="50" cy="60.5" r="1.4" fill="#FFFFFF"/>
+    <circle cx="87" cy="57" r="9.5" fill="#1E293B"/>
+    <circle cx="90" cy="53.5" r="3.4" fill="#FFFFFF"/>
+    <circle cx="84" cy="60.5" r="1.4" fill="#FFFFFF"/>
+    <ellipse cx="38" cy="70" rx="7" ry="4.5" fill="#FDA4AF" opacity="0.75"/>
+    <ellipse cx="102" cy="70" rx="7" ry="4.5" fill="#FDA4AF" opacity="0.75"/>
+    <path d="M62 67 L78 67 L70 77 Z" fill="#F97316"/>
+    <polygon points="70,85 56,78 56,92" fill="#F43F5E"/>
+    <polygon points="70,85 84,78 84,92" fill="#F43F5E"/>
+    <circle cx="70" cy="85" r="4.5" fill="#BE123C"/>
+    <polygon points="70,12 100,24 70,33 40,24" fill="#1E293B"/>
+    <path d="M98 24 L101 38" stroke="#FBBF24" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="101" cy="39" r="3" fill="#FBBF24"/>
+  </g>
+</svg>
