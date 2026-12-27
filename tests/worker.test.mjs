@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../server/cloudflare-worker/worker.js";
 
-const SYSTEM = "You are Coco, a warm, playful owl teacher talking with a three-year-old child. Reply with a tiny reaction.";
+const SYSTEM = "You are Coco, a warm, playful girl teacher talking with a three-year-old child. Reply with a tiny reaction.";
 const URL = "https://coco-proxy.example/v1/chat/completions";
 const realFetch = globalThis.fetch;
 

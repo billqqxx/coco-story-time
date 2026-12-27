@@ -130,3 +130,22 @@ test("AI is skipped for an unsafe transcript and no personal name is sent", asyn
   assert.equal(called, 1);
 });
 
+test("open-ended story answers are sent as open ideas, not as a target-word pronunciation test", async () => {
+  let sent = null;
+  const ai = new TutorAI({
+    getConfig: () => ({ aiEnabled: true, aiBaseUrl: "https://example.test/v1", aiKey: "k", aiModel: "m" }),
+    fetchImpl: async (url, options) => {
+      sent = JSON.parse(options.body);
+      return okResponse("{\"say\":\"What a colorful idea! I love your imagination!\",\"cn\":\"宝宝自己想了答案。\"}");
+    },
+  });
+  const open = story.scenes.find((scene) => scene.kind === "open");
+  const reply = await ai.react({ transcript: "a rainbow puppy", scene: open, story });
+  assert.equal(reply.say, "What a colorful idea! I love your imagination!");
+  const content = JSON.parse(sent.messages[1].content);
+  assert.equal(content.response_mode, "open_idea");
+  assert.equal(content.target_word, null);
+  assert.equal(content.child_said, "a rainbow puppy");
+  assert.ok(content.invitation.length > 5);
+  assert.match(sent.messages[0].content, /picture-book story/);
+});

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { renderCoco } from "../src/art.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
@@ -41,11 +42,11 @@ test("the offline precache lists every local script imported by the new app", ()
   const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
   for (const asset of [
     "./index.html", "./story.css", "./src/app.js", "./src/art.js", "./src/curriculum.js",
-    "./src/story-engine.js", "./src/speech.js", "./src/ai-tutor.js", "./manifest.json",
+    "./src/story-engine.js", "./src/story-scripts.js", "./src/speech.js", "./src/ai-tutor.js", "./manifest.json",
   ]) {
     assert.ok(sw.includes(`"${asset}"`), `Service Worker is missing ${asset}`);
   }
-  for (const asset of ["./index.html", "./story.css", "./src/app.js", "./src/story-engine.js"]) {
+  for (const asset of ["./index.html", "./story.css", "./src/app.js", "./src/story-engine.js", "./src/story-scripts.js"]) {
     assert.ok(fs.existsSync(path.join(root, asset)), `missing ${asset}`);
   }
 });
@@ -64,6 +65,38 @@ test("GitHub Pages deploy uses the tested runtime-only build script and no secre
   assert.match(workflow, /actions\/deploy-pages@v4/);
   assert.doesNotMatch(workflow, /DEEPSEEK_API_KEY\s*[:=]\s*["']?[A-Za-z0-9]/);
   assert.match(buildScript, /DEEPSEEK_API_KEY/);
-  assert.match(buildScript, /coco-story-v3/);
+  assert.match(buildScript, /coco-story-v4/);
   assert.ok(fs.existsSync(path.join(root, "scripts/build-site.mjs")));
+});
+
+test("Coco is an original animated girl teacher, not the old owl mascot", () => {
+  for (const mood of ["idle", "speaking", "listening", "cheering", "resting"]) {
+    const markup = renderCoco(mood, "coco-stage");
+    assert.match(markup, new RegExp(`data-mood="${mood}"`));
+    assert.match(markup, /动画女老师/);
+    assert.match(markup, /coco-arms-cheer/);
+    assert.match(markup, /coco-mouth-talk/);
+    assert.doesNotMatch(markup, /owl|beak|wing-right/i);
+  }
+  const icon = fs.readFileSync(path.join(root, "icons/icon.svg"), "utf8");
+  assert.doesNotMatch(icon, /Owl|owl/);
+  assert.match(icon, /coco-arms-cheer/);
+  const css = fs.readFileSync(path.join(root, "story.css"), "utf8");
+  assert.match(css, /data-mood="listening"][^{]*\.coco-head/);
+  assert.match(css, /data-mood="speaking"][^{]*\.coco-mouth-talk/);
+});
+
+test("the parent corner opens with two consecutive taps, never a long press", () => {
+  assert.match(html, /家长 · 连点两次/);
+  assert.doesNotMatch(html, /长按/);
+  assert.doesNotMatch(app, /holdTimer|holdOpened|pointerdown|长按/);
+  assert.match(app, /parentTapCount/);
+  assert.match(app, /parentTapCount >= 2/);
+  assert.match(app, /is-priming/);
+  assert.match(app, /\},\s*1000\)/);
+  const css = fs.readFileSync(path.join(root, "story.css"), "utf8");
+  const parentRule = css.slice(css.indexOf(".parent-hold {"), css.indexOf(".parent-hold:hover"));
+  assert.match(parentRule, /user-select:\s*none/);
+  assert.match(parentRule, /touch-action:\s*manipulation/);
+  assert.doesNotMatch(css, /\.is-holding/);
 });

@@ -9,6 +9,7 @@ import {
   getUnitsByStage,
   getTheme,
   getThemeList,
+  openReaction,
   otherReaction,
 } from "./story-engine.js";
 import {
@@ -174,8 +175,8 @@ let toastTimer = null;
 let starting = false;
 let sheetOpen = false;
 let storageWarned = false;
-let holdTimer = null;
-let holdOpened = false;
+let parentTapCount = 0;
+let parentTapTimer = null;
 let pendingUpdateReload = false;
 
 const caps = getSpeechCapabilities();
@@ -307,7 +308,7 @@ function renderStageTabs() {
 
 function renderStageNote() {
   const stage = getStages().find((item) => item.number === selectedStage) || getStages()[0];
-  dom.stageNote.innerHTML = `<strong>${stage.title}</strong><span>${stage.description}</span><small>每周 2 个故事 · 每次 3–5 分钟 · 可以随时停下来抱一抱</small>`;
+  dom.stageNote.innerHTML = `<strong>${stage.title}</strong><span>${stage.description}</span><small>每周 2 个故事 · 每次约 5–7 分钟 · 可以随时停下来抱一抱</small>`;
 }
 
 function renderStoryPicker() {
@@ -462,7 +463,7 @@ function renderPreview() {
         <p class="preview-tagline">${previewStory.tagline}</p>
       </div>
     </div>
-    <div class="preview-meta">${arrangement}<span>💬 ${words}</span><span>🔊 约 3–5 分钟</span></div>
+    <div class="preview-meta">${arrangement}<span>💬 ${words}</span><span>🔊 约 ${previewStory.custom ? "3–5" : "5–7"} 分钟</span></div>
   `;
 }
 
@@ -684,7 +685,7 @@ function startStorySession(earMode, micNote = "") {
   dom.finishRibbon.hidden = true;
   addLog({
     role: "system",
-    text: `故事《${currentStory.titleCn}》开始啦。今天会反复听到：${currentStory.focusWords.map((word) => word.en).join("、")}。`,
+    text: `故事《${currentStory.titleCn}》开始啦。今天的故事里会遇到：${currentStory.focusWords.map((word) => word.en).join("、")}。`,
   });
   if (micNote) addLog({ role: "system", text: micNote });
   addLog({
@@ -743,10 +744,16 @@ async function playScene(scene, index, runId) {
     cn: scene.cn || "",
   });
   if (!doneLine || !isRunActive(runId)) return false;
+  if (scene.interactive === false) {
+    // Pure storybook narration page: turn the page gently without asking for a tap or a repeat.
+    return (await cancellableWait(scene.kind === "story" ? 760 : 360, runId)) && isRunActive(runId);
+  }
   if (!(await cancellableWait(scene.kind === "welcome" ? 300 : 210, runId))) return false;
 
   const promptLogCn = scene.kind === "word"
     ? `邀请宝宝说 “${scene.wordEn}”（${scene.wordCn}）。不要求宝宝一定说，也不评价发音。`
+    : scene.kind === "open"
+      ? "开放式故事问题：宝宝说什么都可以，Coco 会把它当作想法认真接住，不判断对错。"
     : scene.kind === "closing"
       ? "邀请宝宝说再见，然后一起收尾。"
       : "邀请宝宝一起开口。";
@@ -826,12 +833,14 @@ async function awaitChild(scene, attempt, runId) {
 async function handleHeard(scene, transcript, alternatives, attempt, runId) {
   if (!isRunActive(runId)) return false;
   session.speechTurns++;
-  const outcome = classifyResponse(transcript, alternatives, scene.target);
+  const outcome = scene.acceptAnySpeech ? "open" : classifyResponse(transcript, alternatives, scene.target);
   addLog({
     role: "child",
     text: transcript,
     note: outcome === "target"
       ? "语音识别到了这个词，只作为 Coco 接话的线索，不代表发音评分。"
+      : outcome === "open"
+        ? "这是开放故事问题：语音识别收到的内容会被当作宝宝的想法来接住，不判断对错，也不代表标准答案。"
       : "语音识别收到一段语音，可能是宝宝，也可能含回声或环境声；只作接话线索，不代表对错。",
   });
   setTurnState("thinking");
@@ -841,8 +850,11 @@ async function handleHeard(scene, transcript, alternatives, attempt, runId) {
   let source = "local";
   let parentNote = "";
 
-  if (outcome === "target") {
+  if (outcome === "target" || outcome === "open") {
     cues.sparkle();
+  }
+
+  if (outcome === "target") {
     const choices = Array.isArray(scene.praise) && scene.praise.length ? scene.praise : [scene.other];
     reaction = choices[session.speechTurns % choices.length];
     parentNote = "Coco 听到了宝宝的声音，正在用具体而简短的话回应。";
@@ -864,8 +876,12 @@ async function handleHeard(scene, transcript, alternatives, attempt, runId) {
       }
     }
     if (!reaction) {
-      reaction = otherReaction(scene, mentionedWord, session.speechTurns);
-      parentNote = "大模型没有参与或这次没有使用；Coco 用内置的温和回应接住宝宝的话。";
+      reaction = outcome === "open"
+        ? openReaction(scene, mentionedWord, session.speechTurns)
+        : otherReaction(scene, mentionedWord, session.speechTurns);
+      parentNote = outcome === "open"
+        ? "大模型没有参与或这次没有使用；Coco 把宝宝的想法当作故事的一部分认真接住。"
+        : "大模型没有参与或这次没有使用；Coco 用内置的温和回应接住宝宝的话。";
     }
   }
 
@@ -1034,6 +1050,12 @@ function pauseSession(reason = "") {
 
 function openParentFromStage() {
   if (sheetOpen) return;
+  parentTapCount = 0;
+  clearTimeout(parentTapTimer);
+  parentTapTimer = null;
+  dom.parentHold.classList.remove("is-priming");
+  clearTimeout(toastTimer);
+  dom.toast.hidden = true;
   if (session.active && !session.finished && !session.paused) {
     pauseSession();
   } else {
@@ -1244,47 +1266,33 @@ function bindSetupEvents() {
 }
 
 function bindStageEvents() {
-  dom.parentHold.addEventListener("pointerdown", (event) => {
-    if (event.pointerType === "mouse" && event.button !== 0) return;
-    holdOpened = false;
-    clearTimeout(holdTimer);
-    dom.parentHold.classList.add("is-holding");
-    try {
-      dom.parentHold.setPointerCapture(event.pointerId);
-    } catch {
-      // Pointer capture is an enhancement only.
-    }
-    holdTimer = setTimeout(() => {
-      holdTimer = null;
-      dom.parentHold.classList.remove("is-holding");
-      holdOpened = true;
-      openParentFromStage();
-    }, 850);
-  });
-  const cancelHold = () => {
-    if (holdTimer) {
-      clearTimeout(holdTimer);
-      holdTimer = null;
-    }
-    dom.parentHold.classList.remove("is-holding");
-  };
-  dom.parentHold.addEventListener("pointerup", cancelHold);
-  dom.parentHold.addEventListener("pointercancel", () => {
-    cancelHold();
-    holdOpened = false;
-  });
   dom.parentHold.addEventListener("contextmenu", (event) => event.preventDefault());
   dom.parentHold.addEventListener("click", (event) => {
-    if (holdOpened) {
-      event.preventDefault();
-      holdOpened = false;
+    // Keyboard / switch-control activation opens directly. Touch and mouse need two taps.
+    if (event.detail === 0) {
+      parentTapCount = 0;
+      clearTimeout(parentTapTimer);
+      parentTapTimer = null;
+      dom.parentHold.classList.remove("is-priming");
+      openParentFromStage();
       return;
     }
-    if (event.detail === 0) {
+    parentTapCount += 1;
+    clearTimeout(parentTapTimer);
+    if (parentTapCount >= 2) {
+      parentTapCount = 0;
+      parentTapTimer = null;
+      dom.parentHold.classList.remove("is-priming");
       openParentFromStage();
-    } else {
-      showToast("请家长长按约 1 秒，打开家长小助手。");
+      return;
     }
+    dom.parentHold.classList.add("is-priming");
+    showToast("请家长再点一次，打开家长小助手。", 1500);
+    parentTapTimer = setTimeout(() => {
+      parentTapCount = 0;
+      parentTapTimer = null;
+      dom.parentHold.classList.remove("is-priming");
+    }, 1000);
   });
 }
 

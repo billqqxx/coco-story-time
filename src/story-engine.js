@@ -1,4 +1,5 @@
 import { CURRICULUM } from "./curriculum.js";
+import { STORY_SCRIPTS } from "./story-scripts.js";
 
 /**
  * Long-term story curriculum for three-year-olds.
@@ -552,7 +553,7 @@ function makeWelcome(name, focusWords, unit) {
     model: "That's okay. I can wave for both of us. Hello, little friend! Let's begin our story!",
     praise: [
       "Hello! Hello! It's so lovely to hear you! Let's begin our story!",
-      "Yay! Hello to you too! My owl ears are so happy! Let's begin!",
+      "Yay! Hello to you too! My ears are so happy! Let's begin!",
     ],
     other: "Ooh, I hear your voice! Hello to you, little friend! Let's begin our story!",
   };
@@ -640,6 +641,85 @@ function makeClosing(unit, name, focusWords) {
   };
 }
 
+function makeStoryPage(beat, unit, index) {
+  return {
+    id: `story-${index}`,
+    kind: "story",
+    interactive: false,
+    artIds: Array.isArray(beat.artIds) && beat.artIds.length ? beat.artIds.slice(0, 3) : unit.focusIds.slice(0, 2),
+    kicker: index === 2 ? "Turn the page…" : "Story time",
+    line: beat.line,
+    cn: beat.cn || unit.tagline,
+  };
+}
+
+function makeScriptWordScene(beat, unit, index) {
+  const word = findWord(beat.wordId);
+  if (!word) throw new Error(`Story ${unit.id}: unknown word ${beat.wordId}`);
+  const generic = makeWordScene(word, index, 3, unit);
+  return {
+    ...generic,
+    kicker: `Story word ${index + 1} of 3`,
+    line: beat.line,
+    prompt: beat.prompt || generic.prompt,
+    cn: beat.cn || `邀请宝宝说 “${word.en}”（${word.cn}）。故事里的一次自然互动，不评价发音。`,
+    praise: Array.isArray(beat.praise) && beat.praise.length ? beat.praise : generic.praise,
+    other: beat.other || generic.other,
+  };
+}
+
+function makeOpenPage(beat, unit, index) {
+  return {
+    id: `open-${index}`,
+    kind: "open",
+    interactive: true,
+    acceptAnySpeech: true,
+    artIds: Array.isArray(beat.artIds) && beat.artIds.length ? beat.artIds.slice(0, 3) : unit.focusIds.slice(0, 3),
+    kicker: "Your turn to imagine!",
+    line: beat.line,
+    cn: beat.cn || "轮到你啦！宝宝说什么都可以，Coco 都会认真听。",
+    prompt: beat.prompt,
+    target: null,
+    retry: beat.retry || "You can say anything you like. Coco is listening!",
+    together: beat.together || "Let's think together! What a fun idea!",
+    model: beat.model || "That's a lovely thought! Let's turn the page and see!",
+    opens: Array.isArray(beat.opens) && beat.opens.length
+      ? beat.opens
+      : [
+          "What a wonderful idea! I love the way you are thinking! Let's turn the page!",
+          "Ooh, what a lovely thought! You are telling the story with Coco!",
+        ],
+    other: beat.other || "Ooh, I hear your idea! What a lovely voice! Let's turn the page!",
+  };
+}
+
+export function openReaction(scene, mentionedWord = null, variant = 0) {
+  const options = Array.isArray(scene.opens) && scene.opens.length
+    ? scene.opens
+    : ["What a wonderful idea! Let's turn the page and see!"];
+  const pick = options[Math.abs(variant) % options.length];
+  if (mentionedWord) return `${mentionedWord.en}! ${pick}`;
+  return pick;
+}
+
+function buildCuratedScenes(unit, domain, focusWords, name) {
+  const script = STORY_SCRIPTS[unit.id];
+  if (!script) return null;
+  const scenes = [
+    makeWelcome(name, focusWords, unit),
+    makeStoryPage(script.storyA, unit, 1),
+    makeScriptWordScene(script.word1, unit, 0),
+    makeStoryPage(script.storyB, unit, 2),
+    makeScriptWordScene(script.word2, unit, 1),
+    makeOpenPage(script.open, unit, 6),
+    makeMovementScene(domain.movement),
+  ];
+  if (script.storyC) scenes.push(makeStoryPage(script.storyC, unit, 7));
+  scenes.push(makeScriptWordScene(script.word3, unit, 2));
+  scenes.push(makeClosing(unit, name, focusWords));
+  return scenes;
+}
+
 export function buildStory({ unitId = null, focusIds = [], customDomainDay = null, themeDay = null, name = "" } = {}) {
   const safeName = cleanName(name);
   const customRequested = Array.isArray(focusIds) && focusIds.some(Boolean);
@@ -679,9 +759,22 @@ export function buildStory({ unitId = null, focusIds = [], customDomainDay = nul
 
   const domain = DOMAINS[domainDay];
   const day = CURRICULUM.find((item) => item.day === domainDay) || CURRICULUM[0];
-  const words = focusWords.map((word, index) => makeWordScene(word, index, focusWords.length, sourceUnit));
-  const beforeBreak = words.slice(0, Math.min(2, words.length));
-  const afterBreak = words.slice(Math.min(2, words.length));
+  let scenes;
+  if (!customRequested) {
+    scenes = buildCuratedScenes(unit, domain, focusWords, safeName);
+  }
+  if (!scenes) {
+    const words = focusWords.map((word, index) => makeWordScene(word, index, focusWords.length, sourceUnit));
+    const beforeBreak = words.slice(0, Math.min(2, words.length));
+    const afterBreak = words.slice(Math.min(2, words.length));
+    scenes = [
+      makeWelcome(safeName, focusWords, sourceUnit),
+      ...beforeBreak,
+      makeMovementScene(domain.movement),
+      ...afterBreak,
+      makeClosing(sourceUnit, safeName, focusWords),
+    ];
+  }
 
   return {
     id: customRequested ? `custom-${domainDay}-${focusWords.map((word) => word.id).join("-")}` : `story-${unit.order}-${unit.id}`,
@@ -704,13 +797,7 @@ export function buildStory({ unitId = null, focusIds = [], customDomainDay = nul
     focusWords,
     newIds: customRequested ? [] : [...unit.newIds],
     reviewIds: customRequested ? [] : [...unit.reviewIds],
-    scenes: [
-      makeWelcome(safeName, focusWords, sourceUnit),
-      ...beforeBreak,
-      makeMovementScene(domain.movement),
-      ...afterBreak,
-      makeClosing(sourceUnit, safeName, focusWords),
-    ],
+    scenes,
   };
 }
 

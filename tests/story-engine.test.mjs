@@ -15,6 +15,7 @@ import {
   getStoryUnit,
   getUnitsByStage,
   normalizeSpeech,
+  openReaction,
   otherReaction,
   resolveCustomWords,
 } from "../src/story-engine.js";
@@ -90,17 +91,60 @@ test("every curated story generates complete picture scenes with valid artwork",
     assert.equal(story.focusWords.length, 3);
     assert.deepEqual(story.focusWords.map((word) => word.id), unit.focusIds);
     assert.deepEqual(story.scenes.map((scene) => scene.kind), [
-      "welcome", "word", "word", "movement", "word", "closing",
+      "welcome", "story", "word", "story", "word", "open", "movement", "word", "closing",
     ]);
+    assert.deepEqual(
+      story.scenes.filter((scene) => scene.kind === "word").map((scene) => scene.wordId).sort(),
+      [...unit.focusIds].sort(),
+      `${unit.id}: every planned word must get a story page`
+    );
     for (const scene of story.scenes) {
-      assert.ok(scene.id && scene.line.length > 5 && scene.prompt.length > 5);
-      assert.ok(scene.retry.length > 5 && scene.together.length > 5 && scene.model.length > 5);
-      assert.ok(scene.target.word && scene.target.accepted.length >= 1);
+      assert.ok(scene.id && scene.line.length > 5);
       assert.ok(scene.artIds.length >= 1);
       for (const id of scene.artIds) assert.ok(WORD_ART[id], `${unit.id}: missing artwork ${id}`);
+      if (scene.kind === "story") {
+        assert.equal(scene.interactive, false);
+        assert.ok(scene.line.split(/\s+/).length >= 10, `${unit.id}: story narration is too thin`);
+        assert.equal(scene.prompt, undefined);
+        continue;
+      }
+      assert.ok(scene.prompt.length > 5);
+      assert.ok(scene.retry.length > 5);
+      assert.ok(scene.together.length > 5);
+      assert.ok(scene.model.length > 5);
+      assert.ok(scene.other.length > 5);
+      if (scene.kind === "open") {
+        assert.equal(scene.acceptAnySpeech, true);
+        assert.equal(scene.target, null);
+        assert.ok(scene.opens.length >= 2);
+        assert.doesNotMatch(scene.prompt, /^Can you say\b/i);
+      } else {
+        assert.ok(scene.target.word && scene.target.accepted.length >= 1);
+        assert.ok(scene.praise.length >= 2);
+      }
     }
     assert.match(story.scenes[0].line, /Milo/);
     assert.match(story.scenes[0].line, new RegExp(unit.opening.slice(0, 18).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  }
+});
+
+test("each picture-book story has narrated pages, varied interactions and an open question", () => {
+  for (const unit of STORY_UNITS) {
+    const story = buildStory({ unitId: unit.id });
+    const narrated = story.scenes.filter((scene) => scene.kind === "story");
+    const opens = story.scenes.filter((scene) => scene.kind === "open");
+    assert.equal(narrated.length, 2, `${unit.id}: two narrated story beats before the final page`);
+    assert.equal(opens.length, 1, `${unit.id}: one open imagination question`);
+    assert.ok(story.scenes.filter((scene) => scene.interactive !== false).length >= 7);
+    const prompts = new Set();
+    for (const scene of story.scenes.filter((item) => item.kind === "word")) {
+      assert.ok(scene.prompt.length > 12);
+      assert.ok(scene.line.length > scene.wordEn.length + 15, `${unit.id}/${scene.id}: word page needs narrative context`);
+      prompts.add(scene.prompt);
+    }
+    assert.equal(prompts.size, 3, `${unit.id}: word invitations should not all be identical`);
+    assert.match(opens[0].prompt, /anything|think|what|who|how|where/i);
+    assert.ok(narrated[1].line.split(/\s+/).length >= 10);
   }
 });
 
@@ -152,14 +196,17 @@ test("names are bounded and markup is stripped from spoken story text", () => {
 
 test("speech classification is gentle and accepts toddler variants", () => {
   const story = buildStory({ unitId: "farm-hello" });
-  const dog = story.scenes[1].target;
+  const dogScene = story.scenes.find((scene) => scene.kind === "word" && scene.wordId === "dog");
+  const catScene = story.scenes.find((scene) => scene.kind === "word" && scene.wordId === "cat");
+  assert.ok(dogScene && catScene);
+  const dog = dogScene.target;
   assert.equal(normalizeSpeech("  Doggy!! "), "doggy");
   assert.equal(classifyResponse("doggy", [], dog), "target");
   assert.equal(classifyResponse("woof woof", [], dog), "target");
   assert.equal(classifyResponse("I see a dog!", [], dog), "target");
   assert.equal(classifyResponse("banana", [], dog), "other");
   assert.equal(classifyResponse("", [], dog), "none");
-  assert.equal(classifyResponse("", ["cat"], story.scenes[2].target), "target");
+  assert.equal(classifyResponse("", ["cat"], catScene.target), "target");
   assert.ok(getAcceptedAnswers({ word: "feet" }).includes("foot"));
   assert.ok(getAcceptedAnswers({ word: "cat" }).includes("meow"));
   assert.ok(getAcceptedAnswers({ word: "mom" }).includes("mama"));
@@ -171,7 +218,8 @@ test("the story recognizes other words without calling a child wrong", () => {
   assert.deepEqual(mentioned.map((word) => word.en), ["Dog", "Cat"]);
   assert.deepEqual(findMentionedWords("hello"), []);
   const story = buildStory({ unitId: "farm-hello" });
-  const reply = otherReaction(story.scenes[1], mentioned[1], 1);
+  const dogScene = story.scenes.find((scene) => scene.kind === "word" && scene.wordId === "dog");
+  const reply = otherReaction(dogScene, mentioned[1], 1);
   assert.match(reply, /Cat/);
   assert.doesNotMatch(reply, /\b(wrong|mistake|failed|bad|score)\b/i);
 });
@@ -181,10 +229,23 @@ test("local reactions across all 32 stories never shame a child", () => {
   for (const unit of STORY_UNITS) {
     const story = buildStory({ unitId: unit.id });
     for (const scene of story.scenes) {
-      for (const phrase of [scene.retry, scene.together, scene.model, scene.other, ...scene.praise]) {
+      if (scene.interactive === false) continue;
+      const phrases = [scene.retry, scene.together, scene.model, scene.other];
+      if (scene.kind === "open") phrases.push(...scene.opens);
+      else if (Array.isArray(scene.praise)) phrases.push(...scene.praise);
+      for (const phrase of phrases) {
         assert.ok(phrase.length > 0);
         assert.doesNotMatch(phrase, banned, `${unit.id}/${scene.id}: ${phrase}`);
       }
     }
   }
+});
+
+test("open story questions welcome any idea and can pick up a mentioned word", () => {
+  const story = buildStory({ unitId: "farm-hello" });
+  const open = story.scenes.find((scene) => scene.kind === "open");
+  assert.equal(open.acceptAnySpeech, true);
+  assert.equal(openReaction(open, null, 0), open.opens[0]);
+  assert.match(openReaction(open, { en: "Duck" }, 1), /^Duck! /);
+  assert.match(openReaction(open, null, 1), /Coco/);
 });
