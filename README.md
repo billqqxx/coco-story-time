@@ -167,6 +167,18 @@ Worker 模板在 [server/cloudflare-worker/README.md](server/cloudflare-worker/R
 
 注意：GitHub Pages 在中国大陆的网络可达性可能不稳定。如果 iPad 经常打不开 GitHub Pages，可以把同一仓库接到 **Cloudflare Pages**（构建输出空/直接部署 `_site` 即可）或 Netlify；前端相对路径和无构建结构不变，Worker 继续单独作为 DeepSeek 代理。
 
+### 中国大陆 iPad 打不开 GitHub Pages 怎么办
+
+`*.github.io` 在中国大陆经常不可达，这不是 iPad 或代码的问题。`*.pages.dev`、`*.workers.dev` 同样可能受网络限制；EdgeOne Pages / CloudBase 等平台的部分默认域名现在也只适合调试或需要限时预览。**要长期稳定，公开访问地址通常需要一个自己的域名**；若要求国内高速稳定，还需要按国内厂商要求完成 ICP 备案（个人备案通常要数天到数周）。
+
+可选路线：
+
+1. **保留当前 GitHub Actions 更新流程，另加国内可达的托管入口（推荐先评估）**：购买一个便宜域名 → 在 Cloudflare 添加域名 → 把同一 GitHub 仓库接到 Cloudflare Pages（Production branch `main`，构建命令 `npm test && node scripts/build-site.mjs`，输出目录 `_site`）→ 绑定自定义子域如 `coco.你的域名`。Cloudflare 账号可以之后继续放 DeepSeek Worker。无 ICP 备案通常走境外节点，国内可能能访问但速度/稳定性不保证；正式长期稳定建议使用国内合规托管或备案域名。
+2. **国内云静态托管/CDN**：腾讯云 EdgeOne Pages、CloudBase、阿里云 OSS + CDN 等，绑定已完成备案的自定义域名后最稳。可通过 CLI 或 CI 接入自动更新，但一般需要实名认证，配置比 GitHub Pages 多。
+3. **只在家庭 Wi-Fi 使用（零成本临时方案）**：在常开的电脑上运行本地 HTTPS 服务，让 iPad 打开 `https://电脑局域网IP:端口/`。电脑关机或离开家就不可用；普通 `http://局域网IP` 可以听故事，但 Safari 不会给麦克风和 PWA 安装权限，只能示范模式。要完整使用需要在 iPad 上安装并信任本地 CA 证书，配置较技术化。
+
+无论选哪条，请把最终作为主屏入口的那个 URL 固定下来：故事设置和“听过”记录保存在该网址对应的浏览器存储里，换域名后旧记录不会自动带过去。
+
 ### 手动/旧方式
 
 仍然可以把 `teacher-coco-ipad` 当静态目录拖到 Netlify Drop/Cloudflare Pages。手动更新时需注意 `sw.js` 的 `CACHE_NAME`：当前源码为 `coco-story-v3`；改了任何前端资源却不改缓存名，已安装的 iPad 可能继续用旧缓存。自动工作流会处理这一点。

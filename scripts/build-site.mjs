@@ -4,7 +4,10 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const out = path.join(root, "_site");
-const buildTag = String(process.env.GITHUB_SHA || process.env.BUILD_TAG || "local").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 12) || "local";
+// GitHub Actions sets GITHUB_SHA; Cloudflare Pages sets CF_PAGES_COMMIT_SHA.
+// The timestamp fallback keeps manual builds cache-busted too.
+const buildTagSource = process.env.GITHUB_SHA || process.env.CF_PAGES_COMMIT_SHA || process.env.BUILD_TAG || Date.now().toString(36);
+const buildTag = String(buildTagSource).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 12) || "local";
 
 function copy(relative) {
   const from = path.join(root, relative);
