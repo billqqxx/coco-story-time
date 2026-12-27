@@ -127,9 +127,19 @@ test("the story stage is full-screen: artwork underneath, one-line caption above
   assert.match(layout, /\.scene-card > \.speech-cloud\s*\{[^}]*position:\s*absolute;[^}]*top:/s);
   assert.match(layout, /\.scene-card \.scene-line\s*\{[^}]*white-space:\s*nowrap;/s);
   assert.match(layout, /@media \(orientation: portrait\)[\s\S]*?\.scene-layer\s*\{[^}]*aspect-ratio:\s*520 \/ 400;/s);
+  const captionRule = layout.match(/\.scene-card > \.speech-cloud\s*\{[\s\S]*?\n\}/)?.[0] || "";
+  assert.match(captionRule, /left:\s*50%;/, "caption should start at the horizontal center");
+  assert.match(captionRule, /transform:\s*translateX\(-50%\);/, "caption should be shifted left by half its own width to be truly centered");
+  assert.match(captionRule, /justify-content:\s*center;/, "caption content should be centered even if it is shorter than the bar");
+  const lineRule = layout.match(/\.scene-card \.scene-line\s*\{[\s\S]*?\n\}/)?.[0] || "";
+  assert.match(lineRule, /min-width:\s*0;/, "single-line text must be allowed to shrink inside the flex caption");
+  assert.match(lineRule, /max-width:\s*100%;/);
+  assert.match(lineRule, /text-align:\s*center;/);
+  assert.match(css, /@keyframes pictureWordsIn[^\n]*translateX\(-50%\)[^\n]*translateX\(-50%\)/, "caption entrance animation must preserve horizontal centering");
 
   assert.match(app, /function fitSceneLine\(\)/);
   assert.match(app, /line\.scrollWidth > line\.clientWidth/);
+  assert.match(app, /line\.style\.fontSize = `\$\{size\}px`/);
   assert.match(app, /font-size/);
   assert.ok((app.match(/fitSceneLine\(\);/g) || []).length >= 4, "caption should refit on scene, reactions, ending and resize");
   assert.match(app, /addEventListener\("resize", scheduleCaptionFit\)/);
