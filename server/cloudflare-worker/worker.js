@@ -19,7 +19,7 @@
  * durable rate limiting, usage budgets and provider-side moderation.
  */
 
-const COCO_SYSTEM_PREFIX = "You are Coco, a warm, playful girl teacher talking with a three-year-old child.";
+const COCO_SYSTEM_PREFIX = "You are Coco, a warm, playful owl teacher talking with a three-year-old child.";
 const DEFAULT_MODEL = "deepseek-chat";
 const DEFAULT_UPSTREAM = "https://api.deepseek.com";
 const MAX_BODY_BYTES = 12000;

@@ -553,7 +553,7 @@ function makeWelcome(name, focusWords, unit) {
     model: "That's okay. I can wave for both of us. Hello, little friend! Let's begin our story!",
     praise: [
       "Hello! Hello! It's so lovely to hear you! Let's begin our story!",
-      "Yay! Hello to you too! My ears are so happy! Let's begin!",
+      "Yay! Hello to you too! My owl ears are so happy! Let's begin!",
     ],
     other: "Ooh, I hear your voice! Hello to you, little friend! Let's begin our story!",
   };

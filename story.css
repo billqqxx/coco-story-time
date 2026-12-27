@@ -734,25 +734,13 @@ input[type="range"] { display: block; width: 100%; height: 24px; margin: 3px 0 0
 .coco-eye-lid { transform-box: fill-box; transform-origin: center; animation: cocoBlink 4.6s infinite; }
 .coco-wrap[data-mood="resting"] .coco-eye-open { display: none; }
 .coco-wrap:not([data-mood="resting"]) .coco-eye-sleep { display: none; }
-.coco-head { transform-box: fill-box; transform-origin: 50% 88%; }
-.coco-wrap[data-mood="listening"] .coco-head { animation: cocoListenTilt 2.2s ease-in-out infinite; }
-.coco-wrap[data-mood="speaking"] .coco-head { animation: cocoSpeakNod 1.25s ease-in-out infinite; }
-.coco-wrap[data-mood="resting"] .coco-head,
-.coco-wrap[data-mood="cheering"] .coco-head { animation: none; }
-.coco-arms-cheer { display: none; }
-.coco-wrap[data-mood="cheering"] .coco-arms-default { display: none; }
-.coco-wrap[data-mood="cheering"] .coco-arms-cheer { display: block; transform-box: fill-box; transform-origin: center; animation: cocoCheerArms 0.62s ease-in-out infinite alternate; }
-.coco-arm-right { transform-box: fill-box; transform-origin: 10% 8%; }
-.coco-wrap[data-mood="speaking"] .coco-arm-right { animation: cocoHandTalk 1.15s ease-in-out infinite alternate; }
-.coco-mouth-talk { display: none; transform-box: fill-box; transform-origin: center; }
-.coco-wrap[data-mood="speaking"] .coco-mouth-smile { display: none; }
-.coco-wrap[data-mood="speaking"] .coco-mouth-talk { display: block; animation: cocoMouthTalk 0.3s ease-in-out infinite; }
-.coco-wrap[data-mood="cheering"] .coco-mouth-smile { display: none; }
-.coco-wrap[data-mood="cheering"] .coco-mouth-talk { display: block; }
-.coco-sparkles { display: none; }
-.coco-wrap[data-mood="cheering"] .coco-sparkles { display: block; animation: cocoSparkle 1.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.coco-beak-lower { transform-box: fill-box; transform-origin: center top; transform: scaleY(0.3); transition: transform 0.12s; }
+.coco-wrap[data-mood="speaking"] .coco-beak-lower { animation: cocoTalk 0.3s ease-in-out infinite; }
+.coco-wing-right { transform-box: fill-box; transform-origin: 18% 20%; }
+.coco-wrap[data-mood="cheering"] .coco-wing-right,
+.coco-wrap[data-mood="speaking"] .coco-wing-right { animation: cocoWave 1s ease-in-out infinite; }
 .coco-zzz { display: none; }
-.coco-wrap[data-mood="resting"] .coco-zzz { display: block; animation: zzzFloat 2.4s ease-out infinite; }
+.coco-wrap[data-mood="resting"] .coco-zzz { display: inline; animation: zzzFloat 2.4s ease-out infinite; }
 .coco-wrap[data-mood="listening"] svg { filter: drop-shadow(0 8px 16px rgba(224, 85, 73, 0.21)); }
 
 /* ---------- Parent sheet ---------- */
@@ -887,12 +875,6 @@ input[type="range"] { display: block; width: 100%; height: 24px; margin: 3px 0 0
 @keyframes cocoBlink { 0%, 46%, 50%, 96%, 100% { transform: scaleY(1); } 48%, 98% { transform: scaleY(0.1); } }
 @keyframes cocoTalk { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1.15); } }
 @keyframes cocoWave { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-20deg); } }
-@keyframes cocoListenTilt { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-3.5deg); } }
-@keyframes cocoSpeakNod { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(1px) rotate(1.2deg); } }
-@keyframes cocoCheerArms { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
-@keyframes cocoHandTalk { from { transform: rotate(0deg); } to { transform: rotate(-10deg); } }
-@keyframes cocoMouthTalk { 0%, 100% { transform: scaleY(0.38); } 50% { transform: scaleY(1.12); } }
-@keyframes cocoSparkle { 0%, 100% { opacity: 0.45; transform: scale(0.9) rotate(-4deg); } 50% { opacity: 1; transform: scale(1.06) rotate(4deg); } }
 @keyframes zzzFloat { 0% { transform: translate(0, 0) scale(0.8); opacity: 0; } 40% { opacity: 1; } 100% { transform: translate(12px, -18px) scale(1.15); opacity: 0; } }
 @keyframes artFloat { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-9px) rotate(1.5deg); } }
 @keyframes haloBreathe { 0%, 100% { transform: scale(0.94) rotate(-3deg); opacity: 0.84; } 50% { transform: scale(1.04) rotate(3deg); opacity: 1; } }

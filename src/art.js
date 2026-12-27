@@ -21,127 +21,77 @@ const UI_ICONS = {
   trophy: wrapSvg(`<path d="M30 22h40v22c0 13-9 22-20 22s-20-9-20-22V22z" fill="#FBBF24"/><path d="M30 28H18c0 14 6 20 14 20" fill="none" stroke="#F59E0B" stroke-width="6"/><path d="M70 28h12c0 14-6 20-14 20" fill="none" stroke="#F59E0B" stroke-width="6"/><rect x="44" y="64" width="12" height="14" fill="#D97706"/><rect x="30" y="76" width="40" height="10" rx="4" fill="#B45309"/><path d="M50 31l3.6 7.4 8.1 1.2-5.9 5.7 1.4 8.1L50 49.5l-7.2 3.9 1.4-8.1-5.9-5.7 8.1-1.2z" fill="#FFFBEB"/>`)
 };
 
-/* Teacher Coco (original animated girl teacher; all SVG, no external assets). */
+/* Teacher Coco Mascot (Friendly Owl Teacher) */
 function renderCoco(mood = "idle", sizeClass = "w-28 h-28 sm:w-36 sm:h-36") {
   return `
-  <div class="coco-wrap relative select-none ${sizeClass} shrink-0" data-mood="${mood}" role="img" aria-label="Coco，一位亲切、爱听宝宝说话的动画女老师">
-    <svg viewBox="0 0 140 140" class="w-full h-full drop-shadow-md" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <!-- Soft listening halo -->
-      ${mood === "listening" ? `<circle class="coco-listen-ring" cx="70" cy="61" r="59" fill="none" stroke="#F0645A" stroke-width="3.2" stroke-dasharray="8 8" opacity="0.64"><animateTransform attributeName="transform" type="rotate" from="0 70 61" to="360 70 61" dur="8s" repeatCount="indefinite"/></circle>` : ""}
-      <ellipse cx="70" cy="131" rx="36" ry="6" fill="rgba(31,75,64,0.14)"/>
-
-      <!-- Hair behind the face: soft cocoa bunches -->
-      <g class="coco-hair-back">
-        <circle cx="30" cy="55" r="12" fill="#6C4133"/>
-        <circle cx="110" cy="55" r="12" fill="#6C4133"/>
-        <path d="M38 64 C35 34 51 18 70 18 C90 18 106 34 102 65 L101 86 C94 92 87 86 85 77 L55 77 C53 86 46 92 39 86 Z" fill="#6C4133"/>
-        <circle cx="40" cy="56" r="2.6" fill="#F4B743"/>
-        <circle cx="100" cy="56" r="2.6" fill="#F4B743"/>
-        <path d="M45 44 Q55 24 71 23" fill="none" stroke="#A06A50" stroke-width="2.4" stroke-linecap="round" opacity=".6"/>
+  <div class="coco-wrap relative select-none ${sizeClass} shrink-0" data-mood="${mood}" aria-label="Teacher Coco mascot">
+    <svg viewBox="0 0 140 140" class="w-full h-full drop-shadow-md" xmlns="http://www.w3.org/2000/svg">
+      <!-- Soft halo when listening -->
+      ${mood === "listening" ? `<circle cx="70" cy="70" r="62" fill="none" stroke="#F43F5E" stroke-width="4" stroke-dasharray="10 8" opacity="0.65"><animateTransform attributeName="transform" type="rotate" from="0 70 70" to="360 70 70" dur="8s" repeatCount="indefinite"/></circle>` : ""}
+      <!-- Graduation / Teacher Sparkle Hat -->
+      <ellipse cx="70" cy="126" rx="34" ry="7" fill="rgba(0,0,0,0.12)"/>
+      <!-- Left & Right Feet -->
+      <ellipse cx="52" cy="121" rx="10" ry="6" fill="#F59E0B"/>
+      <ellipse cx="88" cy="121" rx="10" ry="6" fill="#F59E0B"/>
+      <!-- Ear tufts -->
+      <path d="M35 39 L28 18 L51 30 Z" fill="#0F766E"/>
+      <path d="M105 39 L112 18 L89 30 Z" fill="#0F766E"/>
+      <!-- Body -->
+      <ellipse cx="70" cy="78" rx="44" ry="44" fill="#14B8A6"/>
+      <!-- Belly -->
+      <ellipse cx="70" cy="89" rx="29" ry="28" fill="#FEF3C7"/>
+      <!-- Cute feathers on belly -->
+      <path d="M58 88q6 5 12 0q6 5 12 0M62 100q8 5 16 0" fill="none" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
+      <!-- Wings -->
+      <ellipse cx="26" cy="80" rx="12" ry="25" transform="rotate(14 26 80)" fill="#0D9488"/>
+      <g class="coco-wing-right">
+        <ellipse cx="114" cy="78" rx="12" ry="25" transform="rotate(-18 114 78)" fill="#0D9488"/>
       </g>
-
-      <!-- Neck, dress, collar and little golden bow -->
-      <rect x="63" y="79" width="14" height="13" rx="6" fill="#E8B08B"/>
-      <path d="M53 89 Q43 95 40 111 L35 131 H105 L100 111 Q97 95 87 89 Z" fill="#0F8176"/>
-      <path d="M40 111 Q47 116 46 131 H35 Z" fill="#0B6C64" opacity=".6"/>
-      <path d="M100 111 Q93 116 94 131 H105 Z" fill="#0B6C64" opacity=".55"/>
-      <path d="M57 90 Q70 101 83 90 L79 103 Q70 109 61 103 Z" fill="#FFF6E4"/>
-      <path d="M64 101 Q70 106 76 101" fill="none" stroke="#E2C7A0" stroke-width="1.2" stroke-linecap="round"/>
-      <path d="M62 109 H78" stroke="#63BCAF" stroke-width="2.2" stroke-linecap="round" opacity=".6"/>
-      <g class="coco-neck-bow">
-        <path d="M70 96 L60 91 L60 101 Z" fill="#F5B744"/>
-        <path d="M70 96 L80 91 L80 101 Z" fill="#F5B744"/>
-        <circle cx="70" cy="96" r="2.8" fill="#D9911C"/>
-      </g>
-
-      <!-- Hanging arms (used while talking and listening) -->
-      <g class="coco-arms-default">
-        <g class="coco-arm-left">
-          <path d="M50 97 Q38 103 34 115" fill="none" stroke="#159589" stroke-width="10" stroke-linecap="round"/>
-          <circle cx="33" cy="117" r="5.2" fill="#F5C8A7"/>
+      <!-- Eye face discs -->
+      <circle cx="52" cy="57" r="19" fill="#FFFFFF"/>
+      <circle cx="88" cy="57" r="19" fill="#FFFFFF"/>
+      <!-- Cute Round Teacher Glasses -->
+      <circle cx="52" cy="57" r="20" fill="none" stroke="#F59E0B" stroke-width="3.5"/>
+      <circle cx="88" cy="57" r="20" fill="none" stroke="#F59E0B" stroke-width="3.5"/>
+      <line x1="72" y1="57" x2="68" y2="57" stroke="#F59E0B" stroke-width="3.5"/>
+      <!-- Open Eyes -->
+      <g class="coco-eye-open">
+        <g class="coco-eye-lid">
+          <circle cx="53" cy="57" r="9.5" fill="#1E293B"/>
+          <circle cx="56" cy="53.5" r="3.4" fill="#FFFFFF"/>
+          <circle cx="50" cy="60.5" r="1.4" fill="#FFFFFF"/>
         </g>
-        <g class="coco-arm-right">
-          <path d="M90 97 Q102 103 106 115" fill="none" stroke="#159589" stroke-width="10" stroke-linecap="round"/>
-          <circle cx="107" cy="117" r="5.2" fill="#F5C8A7"/>
-        </g>
-      </g>
-
-      <!-- Raised, waving arms for a happy story moment -->
-      <g class="coco-arms-cheer">
-        <g class="coco-arm-cheer-left">
-          <path d="M50 98 Q34 87 21 66" fill="none" stroke="#159589" stroke-width="10" stroke-linecap="round"/>
-          <circle cx="19" cy="63" r="5.5" fill="#F5C8A7"/>
-        </g>
-        <g class="coco-arm-cheer-right">
-          <path d="M90 98 Q106 87 119 66" fill="none" stroke="#159589" stroke-width="10" stroke-linecap="round"/>
-          <circle cx="121" cy="63" r="5.5" fill="#F5C8A7"/>
+        <g class="coco-eye-lid">
+          <circle cx="87" cy="57" r="9.5" fill="#1E293B"/>
+          <circle cx="90" cy="53.5" r="3.4" fill="#FFFFFF"/>
+          <circle cx="84" cy="60.5" r="1.4" fill="#FFFFFF"/>
         </g>
       </g>
-
-      <!-- Head -->
-      <g class="coco-head">
-        <ellipse cx="46.5" cy="61" rx="4.4" ry="6.4" fill="#F4C3A0"/>
-        <ellipse cx="93.5" cy="61" rx="4.4" ry="6.4" fill="#F4C3A0"/>
-        <ellipse cx="70" cy="57" rx="23" ry="26" fill="#F6CDAE"/>
-
-        <!-- Soft chestnut fringe and side locks -->
-        <path d="M46 59 C43 36 55 25 70 25 C87 25 97 38 94 59 C88 49 82 45 77 39 C69 49 57 52 46 59 Z" fill="#6C4133"/>
-        <path d="M49 49 C53 33 62 28 70 27 C61 31 57 37 55 44 Z" fill="#A06A50" opacity=".64"/>
-        <path d="M46 59 C43 69 45 78 49 84 C46 74 49 67 52 62 Z" fill="#6C4133"/>
-        <path d="M94 59 C97 69 95 78 91 84 C94 74 91 67 88 62 Z" fill="#6C4133"/>
-        <path d="M89 31 l2.5 5 5.6 .8 -4 3.9 .9 5.6 -5-2.6 -5 2.6 .9-5.6 -4-3.9 5.6-.8z" fill="#F5B744" stroke="#D78F1C" stroke-width=".7" stroke-linejoin="round"/>
-
-        <!-- Eyebrows -->
-        <path d="M54 49 Q59 46.3 64 49" fill="none" stroke="#6C4133" stroke-width="1.7" stroke-linecap="round"/>
-        <path d="M76 49 Q81 46.3 86 49" fill="none" stroke="#6C4133" stroke-width="1.7" stroke-linecap="round"/>
-
-        <!-- Open, bright eyes -->
-        <g class="coco-eye-open">
-          <g class="coco-eye-lid">
-            <ellipse cx="59" cy="58" rx="4.9" ry="6.2" fill="#3B2A27"/>
-            <circle cx="60.8" cy="55.8" r="1.8" fill="#FFFFFF"/>
-            <circle cx="57.7" cy="60.5" r=".9" fill="#FFFFFF"/>
-            <path d="M53.2 55 Q58.8 51 64.8 54.7" fill="none" stroke="#3B2A27" stroke-width="1.35" stroke-linecap="round"/>
-          </g>
-          <g class="coco-eye-lid">
-            <ellipse cx="81" cy="58" rx="4.9" ry="6.2" fill="#3B2A27"/>
-            <circle cx="82.8" cy="55.8" r="1.8" fill="#FFFFFF"/>
-            <circle cx="79.7" cy="60.5" r=".9" fill="#FFFFFF"/>
-            <path d="M75.2 54.7 Q81.2 51 86.8 55" fill="none" stroke="#3B2A27" stroke-width="1.35" stroke-linecap="round"/>
-          </g>
-        </g>
-
-        <!-- Closed eyes for resting -->
-        <g class="coco-eye-sleep">
-          <path d="M53.5 59 Q59 63.8 64.5 59" fill="none" stroke="#3B2A27" stroke-width="2" stroke-linecap="round"/>
-          <path d="M75.5 59 Q81 63.8 86.5 59" fill="none" stroke="#3B2A27" stroke-width="2" stroke-linecap="round"/>
-        </g>
-
-        <!-- Nose, rosy cheeks, small smile that moves while Coco speaks -->
-        <path d="M68.6 64.5 Q70 66 71.4 64.5" fill="none" stroke="#D38D73" stroke-width="1.4" stroke-linecap="round"/>
-        <ellipse cx="51.5" cy="68" rx="5" ry="3" fill="#EE8A86" opacity=".42"/>
-        <ellipse cx="88.5" cy="68" rx="5" ry="3" fill="#EE8A86" opacity=".42"/>
-        <g class="coco-mouth">
-          <path class="coco-mouth-smile" d="M63.5 72 Q70 78.4 76.5 72" fill="none" stroke="#A43D52" stroke-width="2.3" stroke-linecap="round"/>
-          <g class="coco-mouth-talk">
-            <ellipse cx="70" cy="74" rx="5.4" ry="4.2" fill="#9E354A"/>
-            <path d="M66.8 75.6 Q70 78.4 73.2 75.6" fill="none" stroke="#F2909B" stroke-width="1.8" stroke-linecap="round"/>
-          </g>
-        </g>
+      <!-- Sleep Eyes (Eye Rest mode) -->
+      <g class="coco-eye-sleep">
+        <path d="M43 58q9 7 18 0" fill="none" stroke="#1E293B" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M79 58q9 7 18 0" fill="none" stroke="#1E293B" stroke-width="3.5" stroke-linecap="round"/>
       </g>
-
-      <!-- Zzz for resting -->
-      <g class="coco-zzz">
-        <text x="105" y="35" font-size="11" font-weight="900" fill="#5B8FE0">Z</text>
-        <text x="112" y="26" font-size="8" font-weight="900" fill="#7FA9EA">z</text>
+      <!-- Rosy Cheeks -->
+      <ellipse cx="38" cy="70" rx="7" ry="4.5" fill="#FDA4AF" opacity="0.7"/>
+      <ellipse cx="102" cy="70" rx="7" ry="4.5" fill="#FDA4AF" opacity="0.7"/>
+      <!-- Beak (Animated lower beak when speaking) -->
+      <path d="M62 67 L78 67 L70 76 Z" fill="#F97316"/>
+      <g class="coco-beak-lower">
+        <path d="M64 73 L76 73 L70 81 Z" fill="#C2410C"/>
       </g>
-
-      <!-- Little stars for a happy moment -->
-      <g class="coco-sparkles">
-        <path d="M18 25 l2.2 4.5 4.9 .7 -3.5 3.5 .8 4.9 -4.4-2.3 -4.4 2.3 .8-4.9 -3.5-3.5 4.9-.7z" fill="#F5B744"/>
-        <path d="M121 20 l1.6 3.3 3.6 .5 -2.6 2.6 .6 3.6 -3.2-1.7 -3.2 1.7 .6-3.6 -2.6-2.6 3.6-.5z" fill="#EF746A"/>
-        <circle cx="111" cy="35" r="2" fill="#5BBDAF"/>
-      </g>
+      <!-- Cute Red Bow Tie -->
+      <polygon points="70,84 56,77 56,91" fill="#F43F5E"/>
+      <polygon points="70,84 84,77 84,91" fill="#F43F5E"/>
+      <circle cx="70" cy="84" r="4.5" fill="#BE123C"/>
+      <!-- Tiny teacher beret/cap accent -->
+      <polygon points="70,12 100,24 70,33 40,24" fill="#1E293B"/>
+      <rect x="68" y="19" width="4" height="2" fill="#FBBF24"/>
+      <path d="M98 24 L101 38" stroke="#FBBF24" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="101" cy="39" r="3" fill="#FBBF24"/>
+      <!-- Zzz for rest mode -->
+      <text class="coco-zzz" x="104" y="34" font-size="16" font-weight="800" fill="#60A5FA">Zzz</text>
+      ${mood === "cheering" ? `<text x="12" y="32" font-size="18">⭐</text><text x="114" y="28" font-size="18">✨</text>` : ""}
     </svg>
   </div>`;
 }

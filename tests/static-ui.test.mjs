@@ -69,21 +69,24 @@ test("GitHub Pages deploy uses the tested runtime-only build script and no secre
   assert.ok(fs.existsSync(path.join(root, "scripts/build-site.mjs")));
 });
 
-test("Coco is an original animated girl teacher, not the old owl mascot", () => {
+test("Coco is restored to the original animated owl teacher", () => {
   for (const mood of ["idle", "speaking", "listening", "cheering", "resting"]) {
     const markup = renderCoco(mood, "coco-stage");
     assert.match(markup, new RegExp(`data-mood="${mood}"`));
-    assert.match(markup, /动画女老师/);
-    assert.match(markup, /coco-arms-cheer/);
-    assert.match(markup, /coco-mouth-talk/);
-    assert.doesNotMatch(markup, /owl|beak|wing-right/i);
+    assert.match(markup, /Teacher Coco mascot/);
+    assert.match(markup, /coco-beak-lower/);
+    assert.match(markup, /coco-wing-right/);
+    assert.doesNotMatch(markup, /动画女老师|coco-arms-cheer|coco-mouth-talk/);
   }
   const icon = fs.readFileSync(path.join(root, "icons/icon.svg"), "utf8");
-  assert.doesNotMatch(icon, /Owl|owl/);
-  assert.match(icon, /coco-arms-cheer/);
+  assert.match(icon, /Owl/);
+  assert.doesNotMatch(icon, /coco-arms-cheer/);
   const css = fs.readFileSync(path.join(root, "story.css"), "utf8");
-  assert.match(css, /data-mood="listening"][^{]*\.coco-head/);
-  assert.match(css, /data-mood="speaking"][^{]*\.coco-mouth-talk/);
+  assert.match(css, /data-mood="speaking"][^{]*\.coco-beak-lower/);
+  assert.match(css, /data-mood="speaking"][^{]*\.coco-wing-right/);
+  assert.doesNotMatch(css, /coco-arms-cheer|coco-mouth-talk/);
+  const aiTutor = fs.readFileSync(path.join(root, "src/ai-tutor.js"), "utf8");
+  assert.match(aiTutor, /warm, playful owl teacher/);
 });
 
 test("the parent corner opens with two consecutive taps, never a long press", () => {
