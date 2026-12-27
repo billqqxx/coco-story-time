@@ -44,6 +44,14 @@ test("every listed phrase grows out of the story dialogue and prompts", () => {
   }
 });
 
+test("each narration line is short enough to be shown complete on one screen line", () => {
+  const lines = PICTURE_BOOKS.flatMap((book) => book.scenes.map((scene) => scene.line));
+  assert.ok(lines.length === 39);
+  assert.ok(lines.every((line) => !/[\r\n]/.test(line)), "captions must not contain manual line breaks");
+  assert.ok(lines.every((line) => line.length <= 78), `longest caption: ${Math.max(...lines.map((line) => line.length))} characters`);
+  assert.ok(lines.every((line) => line.length >= 35), "story captions should still carry a complete narrative beat");
+});
+
 test("interaction is varied: guided speaking plus an accepting open question in every book", () => {
   const kinds = new Set();
   for (const book of PICTURE_BOOKS) {
@@ -81,6 +89,7 @@ test("each of the 39 pages has its own scene illustration with motion classes st
       const markup = renderPictureScene(scene.pictureKey);
       assert.match(markup, /^<div class="picture-stage"/, scene.pictureKey);
       assert.match(markup, /<svg[\s\S]*<\/svg>/, scene.pictureKey);
+      assert.match(markup, /preserveAspectRatio="xMidYMid slice"/, `${scene.pictureKey}: should cover the full-screen stage`);
       assert.match(markup, /class="p-[a-z-]+/, `${scene.pictureKey}: no motion classes`);
       assert.doesNotMatch(markup, /<image\b|href="https?:|src="https?:/, "no external images");
       for (const match of markup.matchAll(/class="([^"]+)"/g)) {

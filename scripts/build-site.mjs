@@ -22,12 +22,12 @@ fs.mkdirSync(out, { recursive: true });
 for (const file of ["index.html", "story.css", "manifest.json", "sw.js"]) copy(file);
 for (const directory of ["src", "icons"]) copy(directory);
 
-// Every deployment gets a distinct cache name. The source sw.js stays at v5 so
+// Every deployment gets a distinct cache name. The source sw.js stays at v6 so
 // local previews work, while each GitHub Actions deploy installs a fresh cache.
 const swPath = path.join(out, "sw.js");
 const swSource = fs.readFileSync(swPath, "utf8");
-if (!swSource.includes('"coco-story-v5"')) throw new Error("sw.js CACHE_NAME template changed; update scripts/build-site.mjs");
-fs.writeFileSync(swPath, swSource.replace('"coco-story-v5"', `"coco-story-${buildTag}"`));
+if (!swSource.includes('"coco-story-v6"')) throw new Error("sw.js CACHE_NAME template changed; update scripts/build-site.mjs");
+fs.writeFileSync(swPath, swSource.replace('"coco-story-v6"', `"coco-story-${buildTag}"`));
 
 // A harmless build marker makes it easy to check which commit the iPad opened.
 const indexPath = path.join(out, "index.html");

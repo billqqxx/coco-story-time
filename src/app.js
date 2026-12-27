@@ -58,6 +58,7 @@ const dom = {
   storyProgress: $("storyProgress"),
   parentHold: $("parentHold"),
   sceneCard: $("sceneCard"),
+  speechCloud: $("speechCloud"),
   sceneArt: $("sceneArt"),
   sceneLine: $("sceneLine"),
   cocoAvatar: $("cocoAvatar"),
@@ -802,12 +803,51 @@ function renderSceneArt(scene) {
   `;
 }
 
+let captionFitFrame = 0;
+
+/**
+ * The story caption is deliberately a single line above the full-screen art.
+ * Size it from the current viewport, then step down only as far as needed so
+ * every line remains complete on iPad portrait and landscape.
+ */
+function fitSceneLine() {
+  const line = dom.sceneLine;
+  if (!line) return;
+  line.style.removeProperty("font-size");
+  line.style.removeProperty("letter-spacing");
+  if (!line.textContent || line.clientWidth <= 0) return;
+  const computedSize = typeof window.getComputedStyle === "function" ? window.getComputedStyle(line).fontSize : "";
+  const baseSize = Number.parseFloat(computedSize) || 24;
+  const minSize = window.innerWidth <= 520 ? 10 : window.innerWidth <= 820 ? 14 : 16;
+  let size = baseSize;
+  line.style.fontSize = `${size}px`;
+  let guard = 0;
+  while (line.scrollWidth > line.clientWidth + 1 && size > minSize && guard < 72) {
+    size = Math.max(minSize, size - 0.5);
+    line.style.fontSize = `${size}px`;
+    guard += 1;
+  }
+  if (line.scrollWidth > line.clientWidth + 1) line.style.letterSpacing = "-0.045em";
+}
+
+function scheduleCaptionFit() {
+  if (captionFitFrame) return;
+  const run = () => {
+    captionFitFrame = 0;
+    fitSceneLine();
+  };
+  captionFitFrame = typeof window.requestAnimationFrame === "function"
+    ? window.requestAnimationFrame(run)
+    : setTimeout(run, 0);
+}
+
 function renderScene(scene, index) {
   dom.storyView.dataset.finished = "false";
   dom.finishRibbon.hidden = true;
   renderProgress(index);
   renderSceneArt(scene);
   dom.sceneLine.textContent = scene.line;
+  fitSceneLine();
   if (scene.pictureKey && dom.sceneCard) {
     dom.sceneCard.classList.remove("page-turn");
     void dom.sceneCard.offsetWidth;
@@ -1057,6 +1097,7 @@ async function sayLine(text, { runId, cn = "", source = "local" } = {}) {
   setTurnState("speaking");
   setMood("speaking");
   dom.sceneLine.textContent = text;
+  fitSceneLine();
   addLog({ role: "coco", text, cn, source });
   const result = await player.speak(text, { rate: config.voiceRate });
   if (!isRunActive(runId)) return false;
@@ -1083,6 +1124,7 @@ function finishStory(runId) {
   renderProgress(currentStory.scenes.length - 1, true);
   dom.storyView.dataset.finished = "true";
   dom.sceneLine.textContent = "The end! Thank you for sharing this story with Coco.";
+  fitSceneLine();
   dom.finishRibbon.hidden = false;
   if (currentStory.unitId && !currentStory.custom) recordStoryHeard(currentStory.unitId);
   if (currentStory.bookId) recordBookRead(currentStory.bookId);
@@ -1436,6 +1478,11 @@ function bindSetupEvents() {
 }
 
 function bindStageEvents() {
+  window.addEventListener("resize", scheduleCaptionFit);
+  window.addEventListener("orientationchange", () => setTimeout(scheduleCaptionFit, 180));
+  if (window.visualViewport && typeof window.visualViewport.addEventListener === "function") {
+    window.visualViewport.addEventListener("resize", scheduleCaptionFit);
+  }
   dom.parentHold.addEventListener("contextmenu", (event) => event.preventDefault());
   dom.parentHold.addEventListener("click", (event) => {
     // Keyboard / switch-control activation opens directly. Touch and mouse need two taps.

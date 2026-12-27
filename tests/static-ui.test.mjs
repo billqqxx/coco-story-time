@@ -66,7 +66,7 @@ test("GitHub Pages deploy uses the tested runtime-only build script and no secre
   assert.match(workflow, /actions\/deploy-pages@v4/);
   assert.doesNotMatch(workflow, /DEEPSEEK_API_KEY\s*[:=]\s*["']?[A-Za-z0-9]/);
   assert.match(buildScript, /DEEPSEEK_API_KEY/);
-  assert.match(buildScript, /coco-story-v5/);
+  assert.match(buildScript, /coco-story-v6/);
   assert.ok(fs.existsSync(path.join(root, "scripts/build-site.mjs")));
 });
 
@@ -103,4 +103,34 @@ test("the parent corner opens with two consecutive taps, never a long press", ()
   assert.match(parentRule, /user-select:\s*none/);
   assert.match(parentRule, /touch-action:\s*manipulation/);
   assert.doesNotMatch(css, /\.is-holding/);
+});
+
+test("the story stage is full-screen: artwork underneath, one-line caption above, owl floating over the art", () => {
+  const layer = html.match(/<div id="sceneLayer"[\s\S]*?<\/div>\s*<div id="speechCloud"/);
+  assert.ok(layer, "sceneLayer should wrap art and owl, with speechCloud following it");
+  const markup = layer[0];
+  const artAt = markup.indexOf('id="sceneArt"');
+  const owlAt = markup.indexOf('id="cocoAvatar"');
+  assert.ok(artAt > 0 && owlAt > artAt, "owl must come after the artwork so it is layered on top");
+  assert.doesNotMatch(html, /class="teacher-side"/, "old side-by-side teacher column should be gone");
+
+  const css = fs.readFileSync(path.join(root, "story.css"), "utf8");
+  const start = css.indexOf("/* ---------- Full-screen storybook layout ---------- */");
+  const end = css.indexOf("/* ---------- Motion ---------- */", start);
+  assert.ok(start > 0 && end > start);
+  const layout = css.slice(start, end);
+  assert.match(layout, /\.stage\s*\{[^}]*position:\s*absolute;[^}]*inset:\s*0;/s);
+  assert.match(layout, /\.scene-card\s*\{[^}]*width:\s*100%;[^}]*height:\s*100%;[^}]*border:\s*0;/s);
+  assert.match(layout, /\.scene-layer\s*\{[^}]*width:\s*min\(100vw,\s*150dvh\);[^}]*height:\s*100dvh;/s);
+  assert.match(layout, /\.scene-art \.picture-stage\s*\{[^}]*inset:\s*0;[^}]*width:\s*100%;[^}]*height:\s*100%;/s);
+  assert.match(layout, /\.scene-layer \.coco-avatar-host\s*\{[^}]*position:\s*absolute;[^}]*z-index:\s*6;/s);
+  assert.match(layout, /\.scene-card > \.speech-cloud\s*\{[^}]*position:\s*absolute;[^}]*top:/s);
+  assert.match(layout, /\.scene-card \.scene-line\s*\{[^}]*white-space:\s*nowrap;/s);
+  assert.match(layout, /@media \(orientation: portrait\)[\s\S]*?\.scene-layer\s*\{[^}]*aspect-ratio:\s*520 \/ 400;/s);
+
+  assert.match(app, /function fitSceneLine\(\)/);
+  assert.match(app, /line\.scrollWidth > line\.clientWidth/);
+  assert.match(app, /font-size/);
+  assert.ok((app.match(/fitSceneLine\(\);/g) || []).length >= 4, "caption should refit on scene, reactions, ending and resize");
+  assert.match(app, /addEventListener\("resize", scheduleCaptionFit\)/);
 });

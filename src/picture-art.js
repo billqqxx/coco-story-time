@@ -17,7 +17,7 @@ function prop(id, x, y, size, cls = "", style = "") {
 }
 
 function frame(label, inner) {
-  return `<div class="picture-stage" data-picture="${label}"><svg viewBox="0 0 520 400" class="picture-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${label}">${inner}</svg></div>`;
+  return `<div class="picture-stage" data-picture="${label}"><svg viewBox="0 0 520 400" preserveAspectRatio="xMidYMid slice" class="picture-svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${label}">${inner}</svg></div>`;
 }
 
 const SKY_DEFS = `
