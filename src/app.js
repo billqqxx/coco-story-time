@@ -843,6 +843,7 @@ function scheduleCaptionFit() {
 
 function renderScene(scene, index) {
   dom.storyView.dataset.finished = "false";
+  dom.storyView.dataset.captionTone = scene.captionTone || (scene.pictureKey ? "light" : "dark");
   dom.finishRibbon.hidden = true;
   renderProgress(index);
   renderSceneArt(scene);

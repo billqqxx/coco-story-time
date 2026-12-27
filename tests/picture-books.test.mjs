@@ -52,6 +52,24 @@ test("each narration line is short enough to be shown complete on one screen lin
   assert.ok(lines.every((line) => line.length >= 35), "story captions should still carry a complete narrative beat");
 });
 
+test("caption tones follow the artwork: night and rainy tops use light text, daylight scenes use dark text", () => {
+  for (const book of PICTURE_BOOKS) {
+    assert.ok(book.captionTone === "light" || book.captionTone === "dark");
+    assert.ok(book.scenes.every((scene) => scene.captionTone === "light" || scene.captionTone === "dark"), `${book.id}: every scene needs a caption tone`);
+  }
+  const toneOf = (bookId, sceneId) => PICTURE_BOOKS.find((book) => book.id === bookId).scenes.find((scene) => scene.id === sceneId).captionTone;
+  assert.equal(toneOf("little-star", "little-star-falling"), "light");
+  assert.equal(toneOf("sleepy-seed", "sleepy-seed-yellow"), "dark");
+  assert.equal(toneOf("duck-quack", "duck-quack-pond"), "dark");
+  assert.equal(toneOf("duck-quack", "duck-quack-bye-bye"), "light");
+  assert.equal(toneOf("rainbow-umbrella", "rainbow-umbrella-drip"), "light");
+  assert.equal(toneOf("rainbow-umbrella", "rainbow-umbrella-rainbow"), "dark");
+  assert.equal(toneOf("fox-mitten", "fox-mitten-snow"), "dark");
+  assert.equal(toneOf("fox-mitten", "fox-mitten-friend"), "light");
+  const tones = PICTURE_BOOKS.flatMap((book) => book.scenes.map((scene) => scene.captionTone));
+  assert.ok(tones.includes("light") && tones.includes("dark"));
+});
+
 test("interaction is varied: guided speaking plus an accepting open question in every book", () => {
   const kinds = new Set();
   for (const book of PICTURE_BOOKS) {

@@ -66,7 +66,7 @@ test("GitHub Pages deploy uses the tested runtime-only build script and no secre
   assert.match(workflow, /actions\/deploy-pages@v4/);
   assert.doesNotMatch(workflow, /DEEPSEEK_API_KEY\s*[:=]\s*["']?[A-Za-z0-9]/);
   assert.match(buildScript, /DEEPSEEK_API_KEY/);
-  assert.match(buildScript, /coco-story-v6/);
+  assert.match(buildScript, /coco-story-v7/);
   assert.ok(fs.existsSync(path.join(root, "scripts/build-site.mjs")));
 });
 
@@ -131,10 +131,18 @@ test("the story stage is full-screen: artwork underneath, one-line caption above
   assert.match(captionRule, /left:\s*50%;/, "caption should start at the horizontal center");
   assert.match(captionRule, /transform:\s*translateX\(-50%\);/, "caption should be shifted left by half its own width to be truly centered");
   assert.match(captionRule, /justify-content:\s*center;/, "caption content should be centered even if it is shorter than the bar");
+  assert.match(captionRule, /border:\s*0;/, "caption should have no visible frame");
+  assert.match(captionRule, /background:\s*transparent;/, "caption must sit directly on the artwork without a white bubble");
+  assert.match(captionRule, /box-shadow:\s*none;/);
+  assert.match(captionRule, /backdrop-filter:\s*none;/);
+  assert.doesNotMatch(captionRule, /background:\s*rgba\(/, "caption must not retain an opaque fill");
   const lineRule = layout.match(/\.scene-card \.scene-line\s*\{[\s\S]*?\n\}/)?.[0] || "";
   assert.match(lineRule, /min-width:\s*0;/, "single-line text must be allowed to shrink inside the flex caption");
   assert.match(lineRule, /max-width:\s*100%;/);
   assert.match(lineRule, /text-align:\s*center;/);
+  assert.match(lineRule, /text-shadow:/, "outlined/shadowed text keeps captions legible without a bubble");
+  assert.match(layout, /\[data-caption-tone="light"\] \.scene-card \.scene-line\s*\{[^}]*color:\s*#fffdf1;/s);
+  assert.match(layout, /\[data-caption-tone="dark"\] \.scene-card \.scene-line\s*\{[^}]*color:\s*#143d34;/s);
   assert.match(css, /@keyframes pictureWordsIn[^\n]*translateX\(-50%\)[^\n]*translateX\(-50%\)/, "caption entrance animation must preserve horizontal centering");
 
   assert.match(app, /function fitSceneLine\(\)/);
@@ -143,4 +151,5 @@ test("the story stage is full-screen: artwork underneath, one-line caption above
   assert.match(app, /font-size/);
   assert.ok((app.match(/fitSceneLine\(\);/g) || []).length >= 4, "caption should refit on scene, reactions, ending and resize");
   assert.match(app, /addEventListener\("resize", scheduleCaptionFit\)/);
+  assert.match(app, /dataset\.captionTone = scene\.captionTone/, "scene tone should be applied when each page is shown");
 });

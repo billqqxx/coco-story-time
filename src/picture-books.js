@@ -49,6 +49,7 @@ const BOOK_DEFINITIONS = [
     invitation: "一个关于回家、感谢和晚安的故事",
     coverEmoji: "🌟",
     coverTone: "night",
+    captionTone: "light",
     palette: { sky: "#DCE5FF", sky2: "#F6E8FF", ground: "#A7B4F5", accent: "#F6B743", deep: "#373890" },
     words: [
       { en: "hello", cn: "你好" },
@@ -117,6 +118,7 @@ const BOOK_DEFINITIONS = [
     invitation: "一个关于勇气、朋友和为自己欢呼的故事",
     coverEmoji: "🐥",
     coverTone: "pond",
+    captionTone: "dark",
     palette: { sky: "#D6F4FF", sky2: "#FFF8D6", ground: "#9ADDBA", accent: "#F6B743", deep: "#126A68" },
     words: [
       { en: "hello", cn: "你好" },
@@ -171,7 +173,7 @@ const BOOK_DEFINITIONS = [
         model: "Pip gives you a big, splashy pond hug!",
       },
       {
-        id: "bye-bye", line: "The sun sets. Pip waves. 'Quack! Bye-bye, Coco! Bye-bye, friend!'",
+        id: "bye-bye", line: "The sun sets. Pip waves. 'Quack! Bye-bye, Coco! Bye-bye, friend!'", captionTone: "light",
         cn: "夕阳落在蓝铃池塘后面，Pip 挥挥翅膀：嘎嘎！再见，Coco！再见，朋友！",
         prompt: "Can you say bye-bye to Pip?", answer: "bye-bye",
         praise: ["Bye-bye, Pip! Quack! Quack!", "Bye-bye! Pip will remember you when he quacks tomorrow."],
@@ -186,6 +188,7 @@ const BOOK_DEFINITIONS = [
     invitation: "一个关于耐心、照顾和长大的故事",
     coverEmoji: "🌱",
     coverTone: "garden",
+    captionTone: "dark",
     palette: { sky: "#DFF3FF", sky2: "#FFF5D3", ground: "#A6D6A0", accent: "#F5B744", deep: "#28664F" },
     words: [
       { en: "hello", cn: "你好" },
@@ -248,6 +251,7 @@ const BOOK_DEFINITIONS = [
     invitation: "一个关于追一追、帮帮忙和一起玩的故事",
     coverEmoji: "🔴",
     coverTone: "meadow",
+    captionTone: "dark",
     palette: { sky: "#D7F1FF", sky2: "#FFF4D2", ground: "#9ED7A8", accent: "#EF6B62", deep: "#225E50" },
     words: [
       { en: "ball", cn: "皮球" },
@@ -310,6 +314,7 @@ const BOOK_DEFINITIONS = [
     invitation: "一个关于分享、踩水花和雨后彩虹的故事",
     coverEmoji: "☔",
     coverTone: "rain",
+    captionTone: "light",
     palette: { sky: "#DCEBFF", sky2: "#FFF2E2", ground: "#9CC8DC", accent: "#F59E0B", deep: "#225A78" },
     words: [
       { en: "rain", cn: "雨" },
@@ -351,13 +356,13 @@ const BOOK_DEFINITIONS = [
         praise: ["Splash! Water drops sparkle all around.", "Splash, splash! Bunny's ears bounce with joy."],
       },
       {
-        id: "rainbow", line: "The clouds drift away. Sunlight returns, and a bright rainbow fills the sky.",
+        id: "rainbow", line: "The clouds drift away. Sunlight returns, and a bright rainbow fills the sky.", captionTone: "dark",
         cn: "不一会儿，云朵飘走了，太阳露出笑脸，一道美丽的彩虹横跨天空。快抬头看！",
         prompt: "Can you say rainbow? Say, rainbow in the sky!", answer: "rainbow",
         praise: ["Rainbow! Red, orange, yellow, green, blue, and purple shine above.", "A rainbow! The whole garden glows with color."],
       },
       {
-        id: "friends", line: "Bunny hugs Coco. 'You shared your umbrella with me. Thank you, friend!'",
+        id: "friends", line: "Bunny hugs Coco. 'You shared your umbrella with me. Thank you, friend!'", captionTone: "dark",
         cn: "小白兔在彩虹伞下抱了抱 Coco：你把伞分给了我，谢谢你做我的好朋友。",
         open: true,
         prompt: "Bunny is giving Coco a hug. What would you like to say to Bunny? You can say anything!",
@@ -378,6 +383,7 @@ const BOOK_DEFINITIONS = [
     invitation: "一个关于分享温暖、一起想办法和友谊的故事",
     coverEmoji: "🦊",
     coverTone: "snow",
+    captionTone: "dark",
     palette: { sky: "#DDEBFF", sky2: "#FFF4E8", ground: "#C7DFEF", accent: "#EF746B", deep: "#275574" },
     words: [
       { en: "snow", cn: "雪" },
@@ -425,7 +431,7 @@ const BOOK_DEFINITIONS = [
         praise: ["Snowman! The snowman looks so jolly with its button eyes.", "Hello, snowman! It tips its little hat to you."],
       },
       {
-        id: "friend", line: "They wave good-bye to their new snowman. Friends make a cold day warm.",
+        id: "friend", line: "They wave good-bye to their new snowman. Friends make a cold day warm.", captionTone: "light",
         cn: "雪花轻轻飘落，Coco 和小狐狸向新朋友雪人挥手。有了好朋友，最冷的日子也暖暖的。",
         open: true,
         prompt: "What would you like to say to Little Fox and the snowman? You can say anything!",
@@ -457,6 +463,7 @@ function makePictureScene(book, raw, index) {
       kind: "picture",
       interactive: false,
       pictureKey: `${book.id}/${raw.id}`,
+      captionTone: raw.captionTone || book.captionTone || "light",
       artIds: [],
       kicker: `原创动画绘本 · ${index + 1}`,
       line: raw.line,
@@ -469,6 +476,7 @@ function makePictureScene(book, raw, index) {
     kind: "picture",
     interactive: true,
     pictureKey: `${book.id}/${raw.id}`,
+    captionTone: raw.captionTone || book.captionTone || "light",
     artIds: [],
     kicker: `原创动画绘本 · ${index + 1}`,
     line: raw.line,

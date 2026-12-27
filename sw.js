@@ -2,7 +2,7 @@
    Bump CACHE_NAME whenever any precached file changes.
    Navigations prefer the network (so a new story version is picked up), while
    lesson assets are cache-first and work offline. External AI requests are never cached. */
-const CACHE_NAME = "coco-story-v6";
+const CACHE_NAME = "coco-story-v7";
 const PRECACHE = [
   "./",
   "./index.html",

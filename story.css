@@ -1145,14 +1145,13 @@ input[type="range"] { display: block; width: 100%; height: 24px; margin: 3px 0 0
   min-height: 58px;
   margin: 0;
   padding: 11px 28px;
-  border: 1.5px solid rgba(255, 255, 255, 0.84);
-  border-radius: 24px;
-  background: rgba(255, 252, 243, 0.95);
-  box-shadow: 0 12px 32px rgba(8, 26, 22, 0.23);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   transform: translateX(-50%);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 .scene-card > .speech-cloud::after { display: none; content: none; }
 .scene-card .cloud-label { display: none; }
@@ -1162,7 +1161,7 @@ input[type="range"] { display: block; width: 100%; height: 24px; margin: 3px 0 0
   min-width: 0;
   max-width: 100%;
   margin: 0;
-  color: #1f3b33;
+  color: #fffdf1;
   font-size: clamp(18px, 2.45vw, 32px);
   font-weight: 850;
   line-height: 1.22;
@@ -1172,10 +1171,18 @@ input[type="range"] { display: block; width: 100%; height: 24px; margin: 3px 0 0
   white-space: nowrap;
   overflow-wrap: normal;
   word-break: normal;
+  text-shadow: 0 1px 1px rgba(8, 22, 20, 0.98), 0 2px 5px rgba(8, 22, 20, 0.9), 0 0 14px rgba(8, 22, 20, 0.72);
 }
-.story-view[data-turn="listening"] .scene-card > .speech-cloud {
-  border-color: rgba(225, 93, 82, 0.68);
-  box-shadow: 0 12px 32px rgba(8, 26, 22, 0.23), 0 0 0 3px rgba(225, 93, 82, 0.17);
+.story-view[data-caption-tone="light"] .scene-card .scene-line {
+  color: #fffdf1;
+  text-shadow: 0 1px 1px rgba(8, 22, 20, 0.98), 0 2px 5px rgba(8, 22, 20, 0.9), 0 0 14px rgba(8, 22, 20, 0.72);
+}
+.story-view[data-caption-tone="dark"] .scene-card .scene-line {
+  color: #143d34;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.98), 0 0 5px rgba(255, 255, 255, 0.95), 0 2px 10px rgba(255, 255, 255, 0.82);
+}
+.story-view[data-turn="listening"] .scene-card .scene-line {
+  filter: drop-shadow(0 0 9px rgba(255, 142, 118, 0.72));
 }
 
 .stage > .turn-indicator {
