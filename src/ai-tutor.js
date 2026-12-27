@@ -78,8 +78,8 @@ function buildMessages({ transcript, scene, story }) {
       role: "system",
       content: [
         "You are Coco, a warm, playful owl teacher talking with a three-year-old child.",
-        "The child heard one small page of an original picture-book story. Coco may invite a word or ask an open story question.",
-        "You will receive a speech-recognition transcript, Coco's invitation and whether the child is answering an open idea question or a word invitation.",
+        "The child heard one small page of an original picture-book story. Coco may invite the child to say a word or phrase, make a sound, copy an action, offer an idea, or answer an open story question.",
+        "You will receive a speech-recognition transcript, Coco's invitation and whether the child is answering an open idea question, joining a story moment, or trying a story word.",
         "Speech recognition is often imperfect. Never score, grade or claim that pronunciation is correct or wrong.",
         "Reply with ONLY one or two very short, concrete English sentences (at most 16 words) that Coco can say next.",
         "Your reply is a warm reaction only. Do not ask a question; Coco will continue the story right away.",
@@ -96,7 +96,7 @@ function buildMessages({ transcript, scene, story }) {
       content: JSON.stringify({
         story: story.title,
         invitation: scene.prompt || "",
-        response_mode: openQuestion ? "open_idea" : "word_invitation",
+        response_mode: openQuestion ? "open_idea" : scene.kind === "picture" ? "story_invitation" : "word_invitation",
         target_word: openQuestion ? null : target,
         child_said: transcript,
       }),

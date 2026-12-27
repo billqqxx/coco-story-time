@@ -9,6 +9,7 @@ import {
   validateTutorReply,
 } from "../src/ai-tutor.js";
 import { buildStory } from "../src/story-engine.js";
+import { buildPictureBook } from "../src/picture-books.js";
 
 const story = buildStory({ themeDay: 1 });
 const scene = story.scenes[1];
@@ -148,4 +149,29 @@ test("open-ended story answers are sent as open ideas, not as a target-word pron
   assert.equal(content.child_said, "a rainbow puppy");
   assert.ok(content.invitation.length > 5);
   assert.match(sent.messages[0].content, /picture-book story/);
+});
+
+test("picture-book participation is sent as a story invitation, while open wonder stays open_idea", async () => {
+  const sent = [];
+  const ai = new TutorAI({
+    getConfig: () => ({ aiEnabled: true, aiBaseUrl: "https://example.test/v1", aiKey: "k", aiModel: "m" }),
+    fetchImpl: async (url, options) => {
+      sent.push(JSON.parse(options.body));
+      return okResponse("{\"say\":\"I love your brave voice! Let's see what the cloud does.\",\"cn\":\"宝宝在参与故事。\"}");
+    },
+  });
+  const book = buildPictureBook({ bookId: "little-star" });
+  const invite = book.scenes.find((scene) => !scene.acceptAnySpeech);
+  const wonder = book.scenes.find((scene) => scene.acceptAnySpeech);
+  await ai.react({ transcript: "banana", scene: invite, story: book });
+  await ai.react({ transcript: "a sleepy moon", scene: wonder, story: book });
+  const invited = JSON.parse(sent[0].messages[1].content);
+  const wondered = JSON.parse(sent[1].messages[1].content);
+  assert.equal(invited.response_mode, "story_invitation");
+  assert.equal(invited.target_word, invite.target.word);
+  assert.equal(invited.story, "Little Star's Way Home");
+  assert.equal(wondered.response_mode, "open_idea");
+  assert.equal(wondered.target_word, null);
+  assert.match(sent[0].messages[0].content, /make a sound, copy an action, offer an idea/);
+  assert.match(sent[0].messages[0].content, /Do not ask a question/);
 });

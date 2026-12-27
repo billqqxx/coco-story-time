@@ -69,7 +69,8 @@
               </div>
 
               <fieldset class="field-group">
-                <legend class="field-label">循序渐进的学习地图 <span>（每周 2 个故事 · 每次约 5–7 分钟）</span></legend>
+                <legend class="field-label"><span id="pathLegendTitle">Coco 原创动画绘本 · 第一季</span> <span id="pathLegendHint">专属动态场景 · 每本约 4–6 分钟</span></legend>
+                <div id="trackToggle" class="track-toggle" role="tablist" aria-label="故事模式"></div>
                 <button id="recommendedBtn" type="button" class="recommended-card"></button>
                 <div id="stageTabs" class="stage-tabs" role="tablist" aria-label="学习阶段"></div>
                 <div id="stageNote" class="stage-note"></div>
@@ -196,7 +197,7 @@
       </div>
     </section>
 
-    <!-- Parent-only sheet, opened by a one-second hold on the stage. -->
+    <!-- Parent-only sheet, opened by two consecutive taps on the parent corner. -->
     <div id="parentSheet" class="sheet-backdrop" hidden>
       <section class="parent-sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
         <header class="sheet-header">

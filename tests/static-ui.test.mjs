@@ -42,11 +42,12 @@ test("the offline precache lists every local script imported by the new app", ()
   const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
   for (const asset of [
     "./index.html", "./story.css", "./src/app.js", "./src/art.js", "./src/curriculum.js",
-    "./src/story-engine.js", "./src/story-scripts.js", "./src/speech.js", "./src/ai-tutor.js", "./manifest.json",
+    "./src/story-engine.js", "./src/story-scripts.js", "./src/picture-books.js", "./src/picture-art.js",
+    "./src/speech.js", "./src/ai-tutor.js", "./manifest.json",
   ]) {
     assert.ok(sw.includes(`"${asset}"`), `Service Worker is missing ${asset}`);
   }
-  for (const asset of ["./index.html", "./story.css", "./src/app.js", "./src/story-engine.js", "./src/story-scripts.js"]) {
+  for (const asset of ["./index.html", "./story.css", "./src/app.js", "./src/story-engine.js", "./src/story-scripts.js", "./src/picture-books.js", "./src/picture-art.js"]) {
     assert.ok(fs.existsSync(path.join(root, asset)), `missing ${asset}`);
   }
 });
@@ -65,7 +66,7 @@ test("GitHub Pages deploy uses the tested runtime-only build script and no secre
   assert.match(workflow, /actions\/deploy-pages@v4/);
   assert.doesNotMatch(workflow, /DEEPSEEK_API_KEY\s*[:=]\s*["']?[A-Za-z0-9]/);
   assert.match(buildScript, /DEEPSEEK_API_KEY/);
-  assert.match(buildScript, /coco-story-v4/);
+  assert.match(buildScript, /coco-story-v5/);
   assert.ok(fs.existsSync(path.join(root, "scripts/build-site.mjs")));
 });
 

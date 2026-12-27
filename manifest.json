@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Coco 故事时间 · 说给宝宝听，也听宝宝说",
   "short_name": "Coco故事",
-  "description": "16周32个渐进故事的3岁英语绘本老师：Coco自动讲、等待宝宝开口并温柔回应；家长也可自选主题和单词。宝宝不用点屏幕。",
+  "description": "Coco 原创动画绘本剧场：第一季 6 本手写故事、39 个专属动态插画，由猫头鹰 Coco 讲解并温柔回应；另有 32 篇词汇复习。宝宝不用点屏幕。",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

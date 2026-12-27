@@ -327,6 +327,10 @@ a { color: inherit; }
 }
 .recommended-card strong { align-self: end; color: #173f36; font-size: 14px; font-weight: 900; line-height: 1.35; }
 .recommended-card small { align-self: start; color: #607c6e; font-size: 10px; font-weight: 650; line-height: 1.4; }
+.track-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 10px; padding: 4px; border: 1px solid rgba(24, 88, 80, 0.1); border-radius: 17px; background: #eef5ef; }
+.track-toggle button { min-height: 36px; padding: 7px 12px; border: 0; border-radius: 13px; background: transparent; color: #6a8276; font-size: 11px; font-weight: 900; letter-spacing: 0.01em; transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease; }
+.track-toggle button:hover { color: #21594d; }
+.track-toggle button.is-active { background: #fffdf5; color: #165e53; box-shadow: 0 4px 12px rgba(35, 84, 67, 0.12); }
 .stage-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin-bottom: 8px; }
 .stage-tab {
   display: flex;
@@ -364,6 +368,7 @@ a { color: inherit; }
 .stage-note strong { color: #2d5144; font-size: 11px; font-weight: 900; }
 .stage-note small { flex-basis: 100%; color: #8a998f; font-size: 9.5px; font-weight: 650; }
 .story-picker { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.story-picker.is-books { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .story-card {
   display: flex;
   flex-direction: column;
@@ -387,6 +392,16 @@ a { color: inherit; }
 .story-card:nth-child(3n) .story-art { background: #e6f3ff; }
 .story-card:nth-child(4n) .story-art { background: #f0e9ff; }
 .story-art svg { width: 86%; height: 86%; }
+.book-card { min-height: 195px; }
+.book-card .story-art { width: 64px; height: 64px; border: 1px solid rgba(255, 255, 255, 0.75); border-radius: 22px; background: linear-gradient(145deg, #e9e8ff, #cfd8ff); box-shadow: 0 7px 14px rgba(55, 83, 111, 0.1); }
+.book-card.tone-pond .story-art { background: linear-gradient(145deg, #d9f6ff, #b6e9d0); }
+.book-card.tone-garden .story-art { background: linear-gradient(145deg, #e6f8cf, #fff0b8); }
+.book-card.tone-meadow .story-art { background: linear-gradient(145deg, #e2f6dc, #ffd9d0); }
+.book-card.tone-rain .story-art { background: linear-gradient(145deg, #e2efff, #ffe6d4); }
+.book-card.tone-snow .story-art { background: linear-gradient(145deg, #e9f4ff, #ffe7e1); }
+.book-card .book-emoji { font-size: 34px; line-height: 1; filter: drop-shadow(0 4px 5px rgba(64, 86, 96, 0.16)); }
+.book-card .story-badges { gap: 3px; }
+.book-card .story-badges i { font-size: 7.5px; padding: 3px 5px; }
 .story-card-copy { display: flex; flex-direction: column; align-items: center; width: 100%; min-width: 0; text-align: center; }
 .story-card-copy strong { overflow: hidden; max-width: 100%; color: #24473c; font-size: 12px; font-weight: 900; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
 .story-card-copy small { overflow: hidden; max-width: 100%; margin-top: 1px; color: #89978d; font-size: 8px; font-weight: 650; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
@@ -408,11 +423,14 @@ a { color: inherit; }
 .preview-body { position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; }
 .preview-art { display: grid; place-items: center; width: 77px; height: 77px; flex: 0 0 auto; border: 2px solid rgba(255, 255, 255, 0.8); border-radius: 24px; background: rgba(255, 253, 244, 0.74); box-shadow: 0 8px 18px rgba(72, 112, 86, 0.09); transform: rotate(-4deg); }
 .preview-art svg { width: 85%; height: 85%; }
+.preview-art.preview-emoji { font-size: 43px; line-height: 1; background: linear-gradient(145deg, rgba(255, 251, 227, 0.92), rgba(222, 245, 232, 0.92)); }
+.preview-season { display: inline-block; margin-bottom: 4px; padding: 3px 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.58); color: #4c7865; font-size: 9px; font-weight: 900; letter-spacing: 0.03em; }
 .preview-copy { min-width: 0; }
 .preview-copy h3 { margin-bottom: 3px; color: #1a463a; font-size: clamp(18px, 1.8vw, 23px); font-weight: 900; line-height: 1.22; letter-spacing: -0.025em; }
 .preview-copy p { color: #607b6e; font-size: 11px; font-weight: 700; line-height: 1.5; }
 .preview-copy .preview-tagline { margin-top: 2px; color: #7c8e83; font-size: 10px; font-weight: 650; }
 .preview-meta { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 15px; padding-top: 12px; border-top: 1px dashed rgba(49, 104, 86, 0.18); position: relative; z-index: 1; color: #47685b; font-size: 10px; font-weight: 800; }
+.preview-words { position: relative; z-index: 1; margin-top: 8px; color: #6d8175; font-size: 9.5px; font-weight: 650; line-height: 1.5; }
 
 .parent-details { margin-bottom: 11px; border: 1px solid rgba(43, 83, 72, 0.1); border-radius: 20px; background: #f9fbf6; overflow: hidden; }
 .parent-details summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 12px 15px; cursor: pointer; color: #3c5c50; font-size: 12px; font-weight: 900; list-style: none; user-select: none; }
@@ -576,6 +594,8 @@ input[type="range"] { display: block; width: 100%; height: 24px; margin: 3px 0 0
   border-radius: inherit;
   pointer-events: none;
 }
+.scene-card.page-turn .picture-stage { animation: picturePageIn 0.62s cubic-bezier(0.2, 0.75, 0.2, 1) both; }
+.scene-card.page-turn .speech-cloud { animation: pictureWordsIn 0.5s 0.1s ease both; }
 .story-view[data-turn="listening"] .scene-card {
   box-shadow: 0 35px 90px rgba(51, 86, 68, 0.17), 0 0 0 7px rgba(255, 255, 255, 0.42), 0 0 0 13px rgba(231, 90, 80, 0.13);
 }
@@ -726,6 +746,101 @@ input[type="range"] { display: block; width: 100%; height: 24px; margin: 3px 0 0
 }
 .finish-ribbon small { flex-basis: 100%; color: #6f8277; font-size: 10px; font-weight: 600; }
 
+/* ---------- Original animated picture-book scenes ---------- */
+.picture-stage {
+  position: relative;
+  width: 100%;
+  max-width: 540px;
+  aspect-ratio: 520 / 400;
+  overflow: hidden;
+  border: 3px solid rgba(255, 255, 255, 0.86);
+  border-radius: 31px;
+  background: #d9efff;
+  box-shadow: 0 22px 38px rgba(46, 78, 65, 0.17), inset 0 0 0 1px rgba(255, 255, 255, 0.38);
+}
+.picture-svg { display: block; width: 100%; height: 100%; }
+.picture-svg text { font-family: var(--font); }
+.picture-svg [class^="p-"], .picture-svg [class*=" p-"] { transform-box: fill-box; transform-origin: center; }
+.picture-svg .p-sun,
+.picture-svg .p-sun-rays,
+.picture-svg .p-sprout-grow,
+.picture-svg .p-petal-sway,
+.picture-svg .p-flower-bloom,
+.picture-svg .p-umbrella-open { transform-box: view-box; }
+.p-twinkle { animation: pTwinkle 2.8s ease-in-out infinite alternate; }
+.p-moon-halo { animation: pGlowPulse 4s ease-in-out infinite alternate; }
+.p-star-drop { animation: pStarDrop 2.2s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+.p-star-glow { animation: pGlowPulse 1.8s ease-in-out infinite alternate; }
+.p-star-sigh { animation: pDimSigh 3s ease-in-out infinite alternate; }
+.p-star-shiver { animation: pShiver 0.22s linear infinite alternate; }
+.p-star-on-cloud { animation: pStarBob 3s ease-in-out infinite alternate; }
+.p-star-rise { animation: pStarRise 3.4s ease-in-out infinite alternate; }
+.p-sleep-star { animation: pSleepBreath 4s ease-in-out infinite alternate; }
+.p-zzz { animation: pZzz 3.2s ease-out infinite; }
+.p-float-slow { animation: pFloatSlow 4s ease-in-out infinite alternate; }
+.p-cloud-drift { animation: pCloudDrift 8s ease-in-out infinite alternate; }
+.p-cloud-drift-slow { animation: pCloudDrift 12s ease-in-out -3s infinite alternate-reverse; }
+.p-cloud-lift { animation: pCloudLift 3.2s ease-in-out infinite alternate; }
+.p-cloud-peek { animation: pCloudPeek 4s ease-in-out infinite alternate; }
+.p-cloud-drift { transform-box: fill-box; }
+.p-wind-1 { animation: pWind 2.4s ease-in-out infinite alternate; stroke-dasharray: 4 13; }
+.p-wind-2 { animation: pWind 3.1s ease-in-out -0.8s infinite alternate-reverse; stroke-dasharray: 2 14; }
+.p-spark-orbit { animation: pOrbit 3.2s ease-in-out infinite alternate; }
+.p-sparkle { animation: pSparkle 1.8s ease-in-out infinite; }
+.p-heart-float { animation: pHeartFloat 2.8s ease-in-out infinite; }
+.p-friend-hop { animation: pHop 1.35s ease-in-out infinite; }
+.p-frog-hop { animation: pHop 1.1s ease-in-out -0.3s infinite; }
+.p-grass-shiver { animation: pSwaySoft 1.8s ease-in-out infinite alternate; }
+.p-bubble { animation: pBubble 3s ease-in-out infinite alternate; }
+.p-bubble-wobble { animation: pWobble 1.9s ease-in-out infinite alternate; }
+.p-breath { animation: pBreath 1.4s ease-in-out infinite alternate; }
+.p-quack-burst { animation: pPop 1.6s cubic-bezier(0.2, 0.8, 0.2, 1) infinite alternate; }
+.p-sound-wave { animation: pSoundWave 1.5s ease-in-out infinite; }
+.p-splash-drop { animation: pSplash 1.4s ease-in-out infinite alternate; }
+.p-water-bead { animation: pBead 1.5s ease-in-out infinite alternate; }
+.p-wave-arm { animation: pWaveArm 1.2s ease-in-out infinite alternate; }
+.p-water-pour { animation: pWaterPour 2.4s ease-in-out infinite alternate; }
+.p-water-drop { animation: pWaterDrop 1.4s linear infinite; }
+.p-sun { animation: pSunPulse 4s ease-in-out infinite alternate; }
+.p-sun-rays { animation: pSunSpin 24s linear infinite; transform-origin: 436px 69px; }
+.p-sun-ray-fall { animation: pRayFall 2.2s ease-in-out infinite alternate; }
+.p-sprout-early { animation: pSproutBob 2.6s ease-in-out infinite alternate; }
+.p-sprout-grow { animation: pSproutGrow 3.8s ease-out both; transform-origin: 260px 302px; }
+.p-flower-bloom { animation: pFlowerBloom 3.2s ease-out both; transform-origin: 260px 186px; }
+.p-petal-bloom { animation: pPetalBloom 3.2s ease-out both; }
+.p-petal-sway { animation: pPetalSway 4s ease-in-out -3s infinite alternate; transform-origin: 260px 300px; }
+.p-butterfly { animation: pButterfly 5s ease-in-out infinite alternate; }
+.p-ball-roll { animation: pBallRoll 2.8s ease-in-out infinite alternate; }
+.p-ball-roll-slow { animation: pBallRollSlow 3.6s ease-in-out infinite alternate; }
+.p-ball-bounce { animation: pBallBounce 1.4s cubic-bezier(0.3, 0, 0.6, 1) infinite; }
+.p-ball-wobble { animation: pWobble 1.3s ease-in-out infinite alternate; }
+.p-ball-catch { animation: pHop 1.3s ease-in-out infinite; }
+.p-ball-happy { animation: pBallHappy 2s ease-in-out infinite alternate; }
+.p-dog-alert { animation: pDogAlert 1.3s ease-in-out infinite alternate; }
+.p-dog-happy { animation: pDogHappy 2.3s ease-in-out infinite alternate; }
+.p-dog-leap { animation: pDogLeap 1.45s ease-in-out infinite alternate; }
+.p-rain-clouds { animation: pRainClouds 4s ease-in-out infinite alternate; }
+.p-rain-drop { animation: pRainDrop 1.55s linear infinite; }
+.p-umbrella-open { animation: pUmbrellaOpen 0.95s cubic-bezier(0.2, 0.8, 0.2, 1) both; transform-origin: 256px 208px; }
+.p-bunny-shiver { animation: pShiver 0.3s linear infinite alternate; }
+.p-bunny-happy { animation: pHop 1.5s ease-in-out infinite; }
+.p-bunny-jump { animation: pBunnyJump 1.45s ease-in-out infinite; }
+.p-rainbow-arc { stroke-dasharray: 1; stroke-dashoffset: 1; animation: pRainbowDraw 1.8s ease-out both; }
+.p-snowflake { animation: pSnowFall 6.5s linear infinite; }
+.p-snow-bush { animation: pSwaySoft 4s ease-in-out infinite alternate; }
+.p-mitten-fly { animation: pMittenFly 2.3s ease-in-out infinite alternate; }
+.p-mitten-peek { animation: pPeek 2.4s ease-in-out infinite alternate; }
+.p-question-bubble { animation: pWobble 2.2s ease-in-out infinite alternate; }
+.p-fox-happy { animation: pFoxHappy 2.4s ease-in-out infinite alternate; }
+.p-fox-search { animation: pFoxSniff 2s ease-in-out infinite alternate; }
+.p-fox-cozy { animation: pCozy 4s ease-in-out infinite alternate; }
+.p-snowman-pop { animation: pSnowmanPop 2.6s ease-in-out infinite alternate; }
+.p-snowman-soft { animation: pSnowmanSoft 4.2s ease-in-out infinite alternate; }
+.p-snowball-roll { animation: pSnowballRoll 2.6s ease-in-out infinite alternate; }
+.p-snowflake-soft { animation: pSoftDrift 4s ease-in-out infinite alternate; }
+.p-mitten-hug { animation: pHop 1.8s ease-in-out infinite; }
+.p-scarf { animation: pCozy 3s ease-in-out infinite alternate; }
+
 /* ---------- Coco ---------- */
 .coco-wrap { position: relative; flex: 0 0 auto; animation: cocoFloat 3.6s ease-in-out infinite; }
 .coco-wrap svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 8px 12px rgba(38, 74, 57, 0.13)); }
@@ -799,6 +914,7 @@ input[type="range"] { display: block; width: 100%; height: 24px; margin: 3px 0 0
   .story-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 11px 19px; }
   .preview-kicker { flex-basis: 100%; margin-bottom: 0; }
   .preview-meta { flex-basis: 100%; margin-top: 0; padding-top: 0; border-top: 0; }
+  .preview-words { flex-basis: 100%; margin-top: 0; }
   .start-btn { min-height: 64px; }
 }
 @media (max-width: 760px) {
@@ -813,6 +929,7 @@ input[type="range"] { display: block; width: 100%; height: 24px; margin: 3px 0 0
   .stage-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stage-tab { min-height: 74px; }
   .story-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .story-picker.is-books { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .story-card { min-height: 176px; }
 
   .story-top { grid-template-columns: 1fr auto; padding: 13px 17px 0; }
@@ -886,6 +1003,70 @@ input[type="range"] { display: block; width: 100%; height: 24px; margin: 3px 0 0
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes sheetUp { from { opacity: 0; transform: translateY(35px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(7px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+
+/* ---------- Picture-book scene motion ---------- */
+@keyframes picturePageIn { from { opacity: 0; transform: translateX(18px) scale(0.975); } to { opacity: 1; transform: translateX(0) scale(1); } }
+@keyframes pictureWordsIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes pTwinkle { from { opacity: 0.38; } to { opacity: 1; } }
+@keyframes pGlowPulse { from { opacity: 0.72; transform: scale(0.95); } to { opacity: 1; transform: scale(1.06); } }
+@keyframes pStarDrop { from { opacity: 0; transform: translate(112px, -175px) scale(0.55) rotate(18deg); } 70% { opacity: 1; } to { opacity: 1; transform: translate(0, 0) scale(1) rotate(0); } }
+@keyframes pDimSigh { from { opacity: 0.62; transform: translateY(2px) scale(0.96); } to { opacity: 1; transform: translateY(-1px) scale(1); } }
+@keyframes pShiver { from { transform: translateX(-2.2px) rotate(-2deg); } to { transform: translateX(2.2px) rotate(2deg); } }
+@keyframes pStarBob { from { transform: translateY(4px) scale(0.96); } to { transform: translateY(-5px) scale(1.03); } }
+@keyframes pStarRise { from { transform: translateY(10px) scale(0.96); } to { transform: translateY(-9px) scale(1.03); } }
+@keyframes pSleepBreath { from { transform: translateY(2px) scale(0.98); opacity: 0.84; } to { transform: translateY(-2px) scale(1.02); opacity: 1; } }
+@keyframes pZzz { 0% { opacity: 0; transform: translate(0, 2px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(8px, -16px); } }
+@keyframes pFloatSlow { from { transform: translateY(3px); } to { transform: translateY(-6px); } }
+@keyframes pCloudDrift { from { transform: translateX(-9px); } to { transform: translateX(12px); } }
+@keyframes pCloudLift { from { transform: translateY(7px) scale(0.985); } to { transform: translateY(-10px) scale(1.015); } }
+@keyframes pCloudPeek { from { transform: translateY(7px); opacity: 0.65; } to { transform: translateY(-4px); opacity: 1; } }
+@keyframes pWind { from { stroke-dashoffset: 0; transform: translateX(-7px); opacity: 0.55; } to { stroke-dashoffset: -34; transform: translateX(8px); opacity: 1; } }
+@keyframes pOrbit { from { transform: rotate(-12deg) scale(0.93); opacity: 0.5; } to { transform: rotate(12deg) scale(1.06); opacity: 1; } }
+@keyframes pSparkle { 0%, 100% { opacity: 0.35; transform: scale(0.8) rotate(-5deg); } 50% { opacity: 1; transform: scale(1.2) rotate(5deg); } }
+@keyframes pHeartFloat { 0%, 100% { opacity: 0.55; transform: translateY(5px) scale(0.9); } 50% { opacity: 1; transform: translateY(-9px) scale(1.07); } }
+@keyframes pHop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+@keyframes pBubble { from { transform: translateY(3px) scale(0.98); } to { transform: translateY(-4px) scale(1.015); } }
+@keyframes pWobble { from { transform: rotate(-2.5deg) scale(0.985); } to { transform: rotate(2.5deg) scale(1.015); } }
+@keyframes pBreath { from { transform: translateX(-4px); opacity: 0.35; } to { transform: translateX(4px); opacity: 0.95; } }
+@keyframes pPop { from { transform: scale(0.94) rotate(-2deg); } to { transform: scale(1.055) rotate(2deg); } }
+@keyframes pSoundWave { 0%, 100% { opacity: 0.35; transform: translateX(-3px); } 50% { opacity: 1; transform: translateX(6px); } }
+@keyframes pSplash { from { opacity: 0.5; transform: translateY(5px) scale(0.92); } to { opacity: 1; transform: translateY(-5px) scale(1.04); } }
+@keyframes pBead { from { opacity: 0.4; transform: translateY(-5px); } to { opacity: 1; transform: translateY(5px); } }
+@keyframes pWaveArm { from { transform: rotate(-12deg); } to { transform: rotate(14deg); } }
+@keyframes pWaterPour { from { transform: rotate(-4deg); } to { transform: rotate(3deg); } }
+@keyframes pWaterDrop { 0% { opacity: 0.25; transform: translateY(-17px); } 65% { opacity: 1; } 100% { opacity: 0.85; transform: translateY(57px); } }
+@keyframes pSunPulse { from { filter: brightness(0.98); } to { filter: brightness(1.08); } }
+@keyframes pSunSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes pRayFall { from { opacity: 0.28; transform: translateY(-3px); } to { opacity: 1; transform: translateY(5px); } }
+@keyframes pSproutBob { from { transform: translateY(1px) rotate(-2deg); } to { transform: translateY(-3px) rotate(2deg); } }
+@keyframes pSproutGrow { from { opacity: 0; transform: scaleY(0.06); } 55% { opacity: 1; } to { opacity: 1; transform: scaleY(1); } }
+@keyframes pFlowerBloom { from { opacity: 0; transform: scale(0.7); } 45% { opacity: 1; } to { opacity: 1; transform: scale(1); } }
+@keyframes pPetalBloom { from { transform: scale(0.45) rotate(-14deg); } to { transform: scale(1) rotate(0); } }
+@keyframes pPetalSway { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+@keyframes pButterfly { from { transform: translate(-10px, 5px) rotate(-7deg); } to { transform: translate(10px, -10px) rotate(7deg); } }
+@keyframes pBallRoll { from { transform: translateX(-21px) rotate(-12deg); } to { transform: translateX(21px) rotate(14deg); } }
+@keyframes pBallRollSlow { from { transform: translateX(-10px); } to { transform: translateX(10px); } }
+@keyframes pBallBounce { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-22px) rotate(4deg); } }
+@keyframes pBallHappy { from { transform: translateY(3px) scale(0.97); } to { transform: translateY(-4px) scale(1.03); } }
+@keyframes pDogAlert { from { transform: translateY(1px); } to { transform: translateY(-5px); } }
+@keyframes pDogHappy { from { transform: rotate(-3deg) translateY(2px); } to { transform: rotate(3deg) translateY(-3px); } }
+@keyframes pDogLeap { from { transform: translateY(9px) rotate(-5deg); } to { transform: translateY(-13px) rotate(3deg); } }
+@keyframes pRainClouds { from { transform: translateX(-7px); } to { transform: translateX(7px); } }
+@keyframes pRainDrop { 0% { opacity: 0.25; transform: translateY(-20px); } 25% { opacity: 1; } 100% { opacity: 0.9; transform: translateY(72px); } }
+@keyframes pUmbrellaOpen { from { opacity: 0; transform: scale(0.55) rotate(-9deg); } to { opacity: 1; transform: scale(1) rotate(0); } }
+@keyframes pBunnyJump { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-15px) rotate(3deg); } }
+@keyframes pRainbowDraw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes pSnowFall { 0% { opacity: 0.35; transform: translateY(-22px); } 20% { opacity: 1; } 100% { opacity: 0.85; transform: translateY(210px); } }
+@keyframes pSwaySoft { from { transform: rotate(-1.4deg); } to { transform: rotate(1.4deg); } }
+@keyframes pMittenFly { from { transform: translate(-8px, 5px) rotate(-7deg); } to { transform: translate(7px, -10px) rotate(8deg); } }
+@keyframes pPeek { from { transform: translateY(5px) rotate(-2deg); } to { transform: translateY(-5px) rotate(2deg); } }
+@keyframes pFoxHappy { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
+@keyframes pFoxSniff { from { transform: translateX(-5px) rotate(-2deg); } to { transform: translateX(5px) rotate(1.5deg); } }
+@keyframes pCozy { from { transform: scale(0.985); } to { transform: scale(1.018); } }
+@keyframes pSnowmanPop { from { transform: translateY(2px) scale(0.98); } to { transform: translateY(-3px) scale(1.02); } }
+@keyframes pSnowmanSoft { from { transform: rotate(-1.4deg); } to { transform: rotate(1.4deg); } }
+@keyframes pSnowballRoll { from { transform: translateX(-8px) rotate(-8deg); } to { transform: translateX(8px) rotate(10deg); } }
+@keyframes pSoftDrift { from { opacity: 0.45; transform: translateY(-4px); } to { opacity: 0.95; transform: translateY(5px); } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: 0.001ms !important; }

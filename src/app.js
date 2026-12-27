@@ -20,6 +20,8 @@ import {
   getSpeechCapabilities,
 } from "./speech.js";
 import { TutorAI, isUnsafeText } from "./ai-tutor.js";
+import { PICTURE_BOOKS, buildPictureBook, getPictureBook, getRecommendedPictureBook } from "./picture-books.js";
+import { renderPictureScene } from "./picture-art.js";
 
 const $ = (id) => document.getElementById(id);
 const dom = {
@@ -28,6 +30,9 @@ const dom = {
   heroCoco: $("heroCoco"),
   capabilityChips: $("capabilityChips"),
   childName: $("childName"),
+  trackToggle: $("trackToggle"),
+  pathLegendTitle: $("pathLegendTitle"),
+  pathLegendHint: $("pathLegendHint"),
   recommendedBtn: $("recommendedBtn"),
   stageTabs: $("stageTabs"),
   stageNote: $("stageNote"),
@@ -52,6 +57,7 @@ const dom = {
   storyTitleLabel: $("storyTitleLabel"),
   storyProgress: $("storyProgress"),
   parentHold: $("parentHold"),
+  sceneCard: $("sceneCard"),
   sceneArt: $("sceneArt"),
   sceneLine: $("sceneLine"),
   cocoAvatar: $("cocoAvatar"),
@@ -71,6 +77,7 @@ const dom = {
 const CONFIG_KEY = "coco_story_config_v1";
 const LEGACY_KEY = "teacher_coco_state_v1";
 const HISTORY_KEY = "coco_story_history_v1";
+const BOOK_HISTORY_KEY = "coco_picture_books_v1";
 const LEGACY_THEME_UNITS = {
   1: "farm-hello",
   2: "fruit-picnic",
@@ -82,6 +89,8 @@ const LEGACY_THEME_UNITS = {
 };
 const DEFAULT_CONFIG = {
   name: "",
+  track: "theater",
+  bookId: "little-star",
   unitId: "farm-hello",
   customDomainDay: 1,
   focusIds: [],
@@ -120,8 +129,11 @@ function normalizeConfig(raw = {}) {
   const focusIds = Array.isArray(source.focusIds)
     ? source.focusIds.filter((id, index, all) => validIds.has(id) && all.indexOf(id) === index).slice(0, 3)
     : [];
+  const book = PICTURE_BOOKS.find((item) => item.id === source.bookId) || PICTURE_BOOKS[0];
   return {
     name: String(source.name || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 20),
+    track: source.track === "words" ? "words" : "theater",
+    bookId: book.id,
     unitId: unit.id,
     customDomainDay,
     focusIds,
@@ -161,6 +173,9 @@ function loadConfig() {
 
 let config = loadConfig();
 let history = loadHistory();
+let bookHistory = loadBookHistory();
+let selectedTrack = config.track;
+let selectedBookId = config.bookId;
 let selectedUnitId = config.unitId;
 let selectedStage = getStoryUnit(selectedUnitId).stage;
 let customDomainDay = config.customDomainDay;
@@ -254,6 +269,43 @@ function recordStoryHeard(unitId) {
   saveHistory();
 }
 
+function loadBookHistory() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(BOOK_HISTORY_KEY) || "[]");
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .filter((entry) => entry && PICTURE_BOOKS.some((book) => book.id === entry.bookId))
+      .map((entry) => ({ bookId: entry.bookId, lastAt: Number(entry.lastAt) || 0, times: Math.max(1, Number(entry.times) || 1) }))
+      .slice(-24);
+  } catch {
+    return [];
+  }
+}
+
+function saveBookHistory() {
+  try {
+    localStorage.setItem(BOOK_HISTORY_KEY, JSON.stringify(bookHistory.slice(-24)));
+  } catch {
+    // Reading history is only a convenience for choosing the next picture book.
+  }
+}
+
+function heardBook(bookId) {
+  return bookHistory.find((entry) => entry.bookId === bookId) || null;
+}
+
+function recordBookRead(bookId) {
+  if (!bookId) return;
+  const existing = heardBook(bookId);
+  if (existing) {
+    existing.lastAt = Date.now();
+    existing.times = (existing.times || 1) + 1;
+  } else {
+    bookHistory.push({ bookId, lastAt: Date.now(), times: 1 });
+  }
+  saveBookHistory();
+}
+
 function showToast(message, ms = 3200) {
   clearTimeout(toastTimer);
   dom.toast.textContent = message;
@@ -268,17 +320,45 @@ function showToast(message, ms = 3200) {
    ============================================================ */
 
 function isCustomStory() {
-  return selectedIds.length > 0;
+  return selectedTrack === "words" && selectedIds.length > 0;
 }
 
 function renderLearningPath() {
+  renderTrackToggle();
   renderRecommended();
   renderStageTabs();
   renderStageNote();
   renderStoryPicker();
 }
 
+function renderTrackToggle() {
+  if (!dom.trackToggle) return;
+  const theater = selectedTrack === "theater";
+  dom.trackToggle.innerHTML = `
+    <button type="button" role="tab" data-track="theater" aria-selected="${theater}" class="${theater ? "is-active" : ""}">🎬 原创动画绘本</button>
+    <button type="button" role="tab" data-track="words" aria-selected="${!theater}" class="${!theater ? "is-active" : ""}">📚 32 篇词汇复习</button>
+  `;
+  dom.trackToggle.querySelectorAll("[data-track]").forEach((button) => {
+    button.addEventListener("click", () => selectTrack(button.dataset.track));
+  });
+  if (dom.pathLegendTitle) dom.pathLegendTitle.textContent = theater ? "Coco 原创动画绘本 · 第一季" : "32 篇词汇复习地图";
+  if (dom.pathLegendHint) dom.pathLegendHint.textContent = theater ? "6 本完整故事 · 专属动态插画 · 每本约 4–6 分钟" : "按周循序渐进 · 每次约 5–7 分钟";
+  if (dom.customWordsDetails) dom.customWordsDetails.hidden = theater;
+}
+
 function renderRecommended() {
+  if (selectedTrack === "theater") {
+    const recommended = getRecommendedPictureBook(bookHistory);
+    const revisit = Boolean(heardBook(recommended.id));
+    const readCount = PICTURE_BOOKS.filter((book) => heardBook(book.id)).length;
+    dom.recommendedBtn.innerHTML = `
+      <span class="rec-label">${revisit ? "再读一遍" : "今晚的新故事"}</span>
+      <strong>第 ${recommended.order} 本 · ${recommended.titleCn}</strong>
+      <small>${revisit ? "第一季都读过啦，从最久没读的一本再开始" : `第一季共 6 本动画绘本 · 已读 ${readCount} / 6 本`}</small>
+    `;
+    dom.recommendedBtn.onclick = () => selectBook(recommended.id);
+    return;
+  }
   const recommended = getRecommendedUnit(history);
   const revisit = Boolean(heardEntry(recommended.id));
   dom.recommendedBtn.innerHTML = `
@@ -290,6 +370,12 @@ function renderRecommended() {
 }
 
 function renderStageTabs() {
+  if (selectedTrack === "theater") {
+    dom.stageTabs.innerHTML = "";
+    dom.stageTabs.hidden = true;
+    return;
+  }
+  dom.stageTabs.hidden = false;
   const stages = getStages();
   dom.stageTabs.innerHTML = stages.map((stage) => {
     const heard = stage.units.filter((unit) => heardEntry(unit.id)).length;
@@ -307,11 +393,35 @@ function renderStageTabs() {
 }
 
 function renderStageNote() {
+  if (selectedTrack === "theater") {
+    dom.stageNote.innerHTML = "<strong>🎬 第一季 · 6 本完整原创动画绘本</strong><span>每一页都有自己的动态插画和完整剧情；词和句子跟着情节自然出现，不再单独背单词。孩子可以猜、可以选、可以出主意，也可以只安静地听。</span><small>星星想回家 · 小鸭子找嘎嘎 · 小种子的甜甜梦 · 红皮球大冒险 · 雨天的彩虹伞 · 小狐狸的暖手套</small>";
+    return;
+  }
   const stage = getStages().find((item) => item.number === selectedStage) || getStages()[0];
   dom.stageNote.innerHTML = `<strong>${stage.title}</strong><span>${stage.description}</span><small>每周 2 个故事 · 每次约 5–7 分钟 · 可以随时停下来抱一抱</small>`;
 }
 
 function renderStoryPicker() {
+  dom.storyPicker.classList.toggle("is-books", selectedTrack === "theater");
+  if (selectedTrack === "theater") {
+    dom.storyPicker.innerHTML = PICTURE_BOOKS.map((book) => {
+      const heard = heardBook(book.id);
+      const selected = book.id === selectedBookId;
+      const invites = book.scenes.filter((scene) => scene.interactive).length;
+      return `
+        <button type="button" class="story-card book-card tone-${book.coverTone}${selected ? " is-selected" : ""}${heard ? " is-heard" : ""}" data-book-id="${book.id}" aria-pressed="${selected ? "true" : "false"}" aria-label="第${book.order}本 ${book.titleCn}，${book.scenes.length}幕动态绘本">
+          <span class="story-card-top"><span>第 ${book.order} 本 · 第一季</span>${heard ? "<em>✓ 读过了</em>" : ""}</span>
+          <span class="story-art book-emoji" aria-hidden="true">${book.coverEmoji}</span>
+          <span class="story-card-copy"><strong>${book.titleCn}</strong><small>${book.title}</small></span>
+          <span class="story-badges"><i class="badge-new">🎬 ${book.scenes.length} 幕动画</i><i class="badge-review">💬 ${invites} 次互动</i></span>
+        </button>
+      `;
+    }).join("");
+    dom.storyPicker.querySelectorAll("[data-book-id]").forEach((button) => {
+      button.addEventListener("click", () => selectBook(button.dataset.bookId));
+    });
+    return;
+  }
   const units = getUnitsByStage(selectedStage);
   const custom = isCustomStory();
   dom.storyPicker.innerHTML = units.map((unit) => {
@@ -331,6 +441,25 @@ function renderStoryPicker() {
   dom.storyPicker.querySelectorAll("[data-unit-id]").forEach((button) => {
     button.addEventListener("click", () => selectUnit(button.dataset.unitId));
   });
+}
+
+function selectTrack(track) {
+  if (track !== "theater" && track !== "words") return;
+  if (selectedTrack === track) return;
+  selectedTrack = track;
+  config.track = track;
+  saveConfig();
+  renderLearningPath();
+  renderPreview();
+}
+
+function selectBook(bookId) {
+  const book = getPictureBook(bookId);
+  selectedBookId = book.id;
+  config.bookId = book.id;
+  saveConfig();
+  renderLearningPath();
+  renderPreview();
 }
 
 function selectStage(stageNumber) {
@@ -440,6 +569,26 @@ function renderFocusSummary() {
 }
 
 function renderPreview() {
+  if (selectedTrack === "theater") {
+    const previewStory = buildPictureBook({ bookId: selectedBookId, name: config.name });
+    const invites = previewStory.scenes.filter((scene) => scene.interactive).length;
+    const words = previewStory.focusWords.map((word) => word.en).join(" · ");
+    dom.storyPreview.innerHTML = `
+      <div class="preview-kicker">ORIGINAL ANIMATED PICTURE BOOK · NO. 0${previewStory.order}</div>
+      <div class="preview-body">
+        <div class="preview-art preview-emoji" aria-hidden="true">${previewStory.coverEmoji}</div>
+        <div class="preview-copy">
+          <div class="preview-season">第一季 · ${previewStory.scenes.length} 幕原创动画</div>
+          <h3>${previewStory.titleCn}</h3>
+          <p>${previewStory.title}</p>
+          <p class="preview-tagline">${previewStory.tagline}</p>
+        </div>
+      </div>
+      <div class="preview-meta"><span>🎨 专属动态插画</span><span>💬 ${invites} 次故事互动</span><span>🔊 约 4–6 分钟</span></div>
+      <div class="preview-words">故事里自然遇见：${words}</div>
+    `;
+    return;
+  }
   const previewStory = buildStory({
     unitId: selectedUnitId,
     focusIds: selectedIds,
@@ -628,6 +777,10 @@ function setTurnState(state) {
 }
 
 function renderSceneArt(scene) {
+  if (scene.pictureKey) {
+    dom.sceneArt.innerHTML = renderPictureScene(scene.pictureKey);
+    return;
+  }
   const ids = scene.artIds.filter((id) => WORD_ART[id]);
   if (!ids.length) {
     dom.sceneArt.innerHTML = "";
@@ -655,6 +808,11 @@ function renderScene(scene, index) {
   renderProgress(index);
   renderSceneArt(scene);
   dom.sceneLine.textContent = scene.line;
+  if (scene.pictureKey && dom.sceneCard) {
+    dom.sceneCard.classList.remove("page-turn");
+    void dom.sceneCard.offsetWidth;
+    dom.sceneCard.classList.add("page-turn");
+  }
   setMood("speaking");
   setTurnState("speaking");
 }
@@ -663,12 +821,14 @@ function startStorySession(earMode, micNote = "") {
   player.cancel();
   listener.cancel();
   activeRun = ++runSerial;
-  currentStory = buildStory({
-    unitId: selectedUnitId,
-    focusIds: selectedIds,
-    customDomainDay,
-    name: config.name,
-  });
+  currentStory = selectedTrack === "theater"
+    ? buildPictureBook({ bookId: selectedBookId, name: config.name })
+    : buildStory({
+        unitId: selectedUnitId,
+        focusIds: selectedIds,
+        customDomainDay,
+        name: config.name,
+      });
   session = freshSession();
   session.active = true;
   session.earMode = earMode;
@@ -746,11 +906,13 @@ async function playScene(scene, index, runId) {
   if (!doneLine || !isRunActive(runId)) return false;
   if (scene.interactive === false) {
     // Pure storybook narration page: turn the page gently without asking for a tap or a repeat.
-    return (await cancellableWait(scene.kind === "story" ? 760 : 360, runId)) && isRunActive(runId);
+    return (await cancellableWait(scene.kind === "story" ? 760 : scene.kind === "picture" ? 880 : 360, runId)) && isRunActive(runId);
   }
   if (!(await cancellableWait(scene.kind === "welcome" ? 300 : 210, runId))) return false;
 
-  const promptLogCn = scene.kind === "word"
+  const promptLogCn = scene.kind === "picture"
+    ? (scene.promptCn || "原创绘本故事互动：邀请宝宝参与，不评分、不要求标准答案。")
+    : scene.kind === "word"
     ? `邀请宝宝说 “${scene.wordEn}”（${scene.wordCn}）。不要求宝宝一定说，也不评价发音。`
     : scene.kind === "open"
       ? "开放式故事问题：宝宝说什么都可以，Coco 会把它当作想法认真接住，不判断对错。"
@@ -923,6 +1085,7 @@ function finishStory(runId) {
   dom.sceneLine.textContent = "The end! Thank you for sharing this story with Coco.";
   dom.finishRibbon.hidden = false;
   if (currentStory.unitId && !currentStory.custom) recordStoryHeard(currentStory.unitId);
+  if (currentStory.bookId) recordBookRead(currentStory.bookId);
   addLog({
     role: "system",
     text: "故事讲完了。这里没有测试、没有分数，也没有“学会/没学会”的结论。",
@@ -1112,6 +1275,7 @@ function restartStory() {
 
 function showSetup(advanceRecommendation = false) {
   const finishedCuratedUnit = Boolean(session.finished && currentStory && currentStory.unitId && !currentStory.custom);
+  const finishedPictureBook = Boolean(session.finished && currentStory && currentStory.bookId);
   player.cancel();
   listener.cancel();
   activeRun = ++runSerial;
@@ -1128,7 +1292,13 @@ function showSetup(advanceRecommendation = false) {
   showSetupError("");
   populateVoices();
   renderCapabilityChips();
-  if (advanceRecommendation && finishedCuratedUnit) {
+  if (advanceRecommendation && finishedPictureBook) {
+    const recommended = getRecommendedPictureBook(bookHistory);
+    selectedBookId = recommended.id;
+    config.bookId = recommended.id;
+    saveConfig();
+  }
+  if (advanceRecommendation && finishedCuratedUnit && selectedTrack === "words") {
     const recommended = getRecommendedUnit(history);
     selectedUnitId = recommended.id;
     selectedStage = recommended.stage;
@@ -1139,7 +1309,7 @@ function showSetup(advanceRecommendation = false) {
     config.customDomainDay = customDomainDay;
     saveConfig();
     dom.customWordsDetails.open = false;
-  } else {
+  } else if (selectedTrack === "words") {
     const unit = getStoryUnit(selectedUnitId);
     selectedStage = unit.stage;
     if (!isCustomStory()) {
