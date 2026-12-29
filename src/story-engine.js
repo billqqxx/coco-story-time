@@ -1,5 +1,6 @@
 import { CURRICULUM } from "./curriculum.js";
 import { STORY_SCRIPTS } from "./story-scripts.js";
+import { getPhonicsCue } from "./lesson-guide.js";
 
 /**
  * Long-term story curriculum for three-year-olds.
@@ -585,7 +586,7 @@ function makeWordScene(word, index, total, unit) {
     cn: unit.tagline,
     prompt: `Can you say ${word.en}? … ${word.en}!`,
     target: targetWord,
-    retry: `${word.en}! ${word.en}! Let's say it together. Now your turn!`,
+    retry: `${getPhonicsCue(word.en)} Let's say it together. Now your turn!`,
     together: `${word.en}! ${word.en}! Let's say it together! ${word.en}!`,
     model: `That's okay! I can say it for you. ${word.en}. ${word.en}! You can say it next time.`,
     praise: [
@@ -817,10 +818,10 @@ export function findMentionedWords(text) {
 /** A local acknowledgement; it never calls the utterance wrong or repeats raw ASR text. */
 export function otherReaction(scene, mentionedWord = null, variant = 0) {
   if (mentionedWord && normalizeSpeech(mentionedWord.en) !== normalizeSpeech(scene.target?.word)) {
-    if (scene.kind === "welcome") return `Ooh, ${mentionedWord.en}! Yes! Hello, ${mentionedWord.en}! Hello to you too! Let's begin!`;
-    if (scene.kind === "word") return `Ooh, ${mentionedWord.en}! Yes! ${mentionedWord.en} is a lovely word! ${scene.wordEn} is here too! Let's keep going!`;
-    if (scene.kind === "movement") return `Ooh, ${mentionedWord.en}! Yes! What a lovely word! Let's keep moving!`;
-    if (scene.kind === "closing") return `${mentionedWord.en}! Yes! Bye-bye, ${mentionedWord.en}! Thank you for talking with Coco!`;
+    if (scene.kind === "welcome") return `Ooh, ${mentionedWord.en}! Yes, hello ${mentionedWord.en}! Hello to you too! Let's begin!`;
+    if (scene.kind === "word") return `Ooh, ${mentionedWord.en}! Yes, I see ${mentionedWord.en.toLowerCase()} too! ${scene.wordEn} is right here! Let's keep going!`;
+    if (scene.kind === "movement") return `Ooh, ${mentionedWord.en}! Yes, what a lovely word! Let's keep moving!`;
+    if (scene.kind === "closing") return `${mentionedWord.en}! Yes, bye-bye ${mentionedWord.en}! Thank you for talking with Coco!`;
   }
   const options = scene.kind === "word"
     ? [

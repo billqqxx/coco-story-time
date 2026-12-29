@@ -97,10 +97,17 @@ const DEFAULT_CONFIG = {
   focusIds: [],
   voiceURI: "",
   voiceRate: 0.84,
+  waitPace: "standard",
   aiEnabled: false,
   aiBaseUrl: "",
   aiKey: "",
   aiModel: "deepseek-chat",
+};
+
+const WAIT_PACE_MS = {
+  gentle: { first: 7500, retry: 6800, demo: 3000 },
+  standard: { first: 6000, retry: 5600, demo: 2500 },
+  lively: { first: 4500, retry: 4200, demo: 2000 },
 };
 
 const TURN_TEXT = {
@@ -131,6 +138,7 @@ function normalizeConfig(raw = {}) {
     ? source.focusIds.filter((id, index, all) => validIds.has(id) && all.indexOf(id) === index).slice(0, 3)
     : [];
   const book = PICTURE_BOOKS.find((item) => item.id === source.bookId) || PICTURE_BOOKS[0];
+  const waitPace = WAIT_PACE_MS[source.waitPace] ? source.waitPace : DEFAULT_CONFIG.waitPace;
   return {
     name: String(source.name || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 20),
     track: source.track === "words" ? "words" : "theater",
@@ -140,6 +148,7 @@ function normalizeConfig(raw = {}) {
     focusIds,
     voiceURI: String(source.voiceURI || ""),
     voiceRate: clampRate(source.voiceRate),
+    waitPace,
     aiEnabled: Boolean(source.aiEnabled),
     aiBaseUrl: String(source.aiBaseUrl ?? DEFAULT_CONFIG.aiBaseUrl).trim(),
     aiKey: String(source.aiKey || ""),
@@ -569,6 +578,35 @@ function renderFocusSummary() {
   dom.clearCustomWords.hidden = !selectedIds.length;
 }
 
+function renderLessonGuideMarkup(story, compact = false) {
+  const guide = getLessonGuide(story);
+  if (!guide) return "";
+  const framesHtml = guide.frames.map((frame) => `<span class="guide-frame">${frame}</span>`).join("");
+  if (compact) {
+    return `
+      <div class="guide-box is-compact">
+        <div class="guide-head"><strong>👩‍🏫 课堂教案参考</strong><span>${guide.cefr}</span></div>
+        <div class="guide-line"><strong>目标句型：</strong><span class="guide-frames">${framesHtml}</span></div>
+        <div class="guide-line"><strong>拼读与动作：</strong><span>${guide.phonics.letters} (${guide.phonics.sound}) · ${guide.tpr}</span></div>
+        <div class="guide-line"><strong>课后延伸：</strong><span>${guide.extension}</span></div>
+      </div>
+    `;
+  }
+  return `
+    <details class="lesson-guide">
+      <summary>👩‍🏫 英语老师备课卡 <span>${guide.cefr}</span></summary>
+      <div class="guide-body">
+        <div class="guide-item"><strong>🎯 教学目标</strong><p>${guide.objective}</p></div>
+        <div class="guide-item"><strong>💬 核心句型</strong><div class="guide-frames">${framesHtml}</div></div>
+        <div class="guide-item"><strong>🔤 拼读焦点</strong><p>${guide.phonics.letters} (${guide.phonics.sound}) · 例词：${guide.phonics.examples.join(", ")}</p></div>
+        <div class="guide-item"><strong>🤸 TPR 动作</strong><p>${guide.tpr}</p></div>
+        <div class="guide-item"><strong>☀️ 课前暖场</strong><p>${guide.warmup}</p></div>
+        <div class="guide-item"><strong>🏡 课后延伸</strong><p>${guide.extension}</p></div>
+      </div>
+    </details>
+  `;
+}
+
 function renderPreview() {
   if (selectedTrack === "theater") {
     const previewStory = buildPictureBook({ bookId: selectedBookId, name: config.name });
@@ -587,6 +625,7 @@ function renderPreview() {
       </div>
       <div class="preview-meta"><span>🎨 专属动态插画</span><span>💬 ${invites} 次故事互动</span><span>🔊 约 4–6 分钟</span></div>
       <div class="preview-words">故事里自然遇见：${words}</div>
+      ${renderLessonGuideMarkup(previewStory, false)}
     `;
     return;
   }
@@ -614,6 +653,7 @@ function renderPreview() {
       </div>
     </div>
     <div class="preview-meta">${arrangement}<span>💬 ${words}</span><span>🔊 约 ${previewStory.custom ? "3–5" : "5–7"} 分钟</span></div>
+    ${renderLessonGuideMarkup(previewStory, false)}
   `;
 }
 
@@ -969,10 +1009,11 @@ async function playScene(scene, index, runId) {
 async function awaitChild(scene, attempt, runId) {
   if (!isRunActive(runId)) return false;
   session.phase = "awaiting-child";
+  const pace = WAIT_PACE_MS[config.waitPace] || WAIT_PACE_MS.standard;
   if (session.earMode === "demo") {
     setTurnState("demo");
     setMood("idle");
-    if (!(await cancellableWait(2500, runId))) return false;
+    if (!(await cancellableWait(pace.demo, runId))) return false;
     const togetherText = scene.together || scene.model;
     const doneTogether = await sayLine(togetherText, {
       runId,
@@ -983,7 +1024,7 @@ async function awaitChild(scene, attempt, runId) {
 
   setTurnState("listening");
   setMood("listening");
-  const result = await listener.listen({ timeoutMs: attempt === 0 ? 6000 : 5600 });
+  const result = await listener.listen({ timeoutMs: attempt === 0 ? pace.first : pace.retry });
   if (!isRunActive(runId)) return false;
   const transcript = String(result.transcript || "").trim();
 
@@ -1216,6 +1257,9 @@ function renderParentStatus() {
 
 function renderSheet() {
   renderParentStatus();
+  if (dom.parentGuide) {
+    dom.parentGuide.innerHTML = currentStory ? renderLessonGuideMarkup(currentStory, true) : "";
+  }
   renderLog();
   const canResume = session.active && !session.finished && session.paused;
   dom.resumeStoryBtn.hidden = !canResume;

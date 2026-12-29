@@ -106,6 +106,15 @@
                     <input id="voiceRate" type="range" min="0.65" max="1.0" step="0.01" value="0.84" />
                     <div class="range-ends"><span>慢慢说</span><span>平常说</span></div>
                   </div>
+                  <div class="setting-row">
+                    <label for="waitPace" class="field-label">等待开口节奏 <span>（老师留白时间）</span>
+                      <select id="waitPace" class="select-input">
+                        <option value="gentle">宽松等待 · 7.5秒（适合初学/害羞宝宝）</option>
+                        <option value="standard">标准节奏 · 6秒（推荐日常使用）</option>
+                        <option value="lively">明快互动 · 4.5秒（适合爱表达的宝宝）</option>
+                      </select>
+                    </label>
+                  </div>
 
                   <div class="ai-box">
                     <label class="switch-row" for="aiEnabled">
@@ -208,6 +217,7 @@
           <button id="sheetCloseBtn" class="icon-close" type="button" aria-label="收起家长小助手">✕</button>
         </header>
         <div id="parentStatus" class="parent-status"></div>
+        <div id="parentGuide" class="parent-guide"></div>
         <div class="log-heading">
           <h3>刚刚 Coco 和宝宝说了什么</h3>
           <span>宝宝的话来自语音识别，仅供参考，不表示发音好坏。</span>

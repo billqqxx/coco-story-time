@@ -12,6 +12,7 @@ const PRECACHE = [
   "./src/curriculum.js",
   "./src/story-engine.js",
   "./src/story-scripts.js",
+  "./src/lesson-guide.js",
   "./src/picture-books.js",
   "./src/picture-art.js",
   "./src/speech.js",

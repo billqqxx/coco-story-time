@@ -42,7 +42,7 @@ test("the offline precache lists every local script imported by the new app", ()
   const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
   for (const asset of [
     "./index.html", "./story.css", "./src/app.js", "./src/art.js", "./src/curriculum.js",
-    "./src/story-engine.js", "./src/story-scripts.js", "./src/picture-books.js", "./src/picture-art.js",
+    "./src/story-engine.js", "./src/story-scripts.js", "./src/lesson-guide.js", "./src/picture-books.js", "./src/picture-art.js",
     "./src/speech.js", "./src/ai-tutor.js", "./manifest.json",
   ]) {
     assert.ok(sw.includes(`"${asset}"`), `Service Worker is missing ${asset}`);

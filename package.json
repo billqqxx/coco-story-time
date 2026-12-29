@@ -6,6 +6,6 @@
   "type": "module",
   "scripts": {
     "build:site": "node scripts/build-site.mjs",
-    "test": "node tests/picture-books.test.mjs && node tests/story-engine.test.mjs && node tests/ai-tutor.test.mjs && node tests/speech.test.mjs && node tests/worker.test.mjs && node tests/static-ui.test.mjs"
+    "test": "node tests/picture-books.test.mjs && node tests/story-engine.test.mjs && node tests/lesson-guide.test.mjs && node tests/ai-tutor.test.mjs && node tests/speech.test.mjs && node tests/worker.test.mjs && node tests/static-ui.test.mjs"
   }
 }
